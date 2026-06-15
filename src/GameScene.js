@@ -671,6 +671,12 @@ class GameScene extends Phaser.Scene {
 
     openChests(type, amount) {
         //if (this.isPopupOpen || this.playerData.chests[type] < amount) return;
+// Kiểm tra xem số lượng rương trong túi có đủ để mở hay không
+        if (this.playerData.chests[type] < amount) {
+            // Phát hiệu ứng chữ nổi cảnh báo
+            this.showFloatingSkillText(270, 480, `THIẾU RƯƠNG ${this.CHEST_DB[type].name.toUpperCase()}! ❌`, "#ff3333");
+            return; // Dừng lại luôn, không cho trừ rương hay mở quà!
+        }
 
         this.playerData.chests[type] -= amount;
         this.chestTexts[type].setText(`SL: ${this.playerData.chests[type]}`);
@@ -709,9 +715,24 @@ class GameScene extends Phaser.Scene {
                 existingHero.shards += shardsGained;
             } else {
                 let dbInfo = this.HERO_DB[heroId];
-                this.playerData.ownedHeroes.push({
-                    id: heroId, level: 1, energy: 0, hp: dbInfo.baseHp, maxHp: dbInfo.baseHp, shards: shardsGained - 10 
+
+
+                  this.playerData.ownedHeroes.push({
+                    id: heroId, 
+                    level: 1, 
+                    energy: 0, 
+                    hp: dbInfo.baseHp, 
+                    maxHp: dbInfo.baseHp, 
+                    shards: shardsGained - 10,
+                    goldSpent: 0,
+                    equipment: {
+                        weapon: { name: "Binh Khí Thô 🪓", level: 1, rarity: "common", atk: 15 },
+                        helmet: { name: "Mũ Sắt Thô 👑", level: 1, rarity: "common", hp: 50 },
+                        armor:  { name: "Giáp Da Thô 🛡️", level: 1, rarity: "common", def: 5 },
+                        boots:  { name: "Giày Thô 🥾", level: 1, rarity: "common", hp: 30 }
+                    }
                 });
+                this.showFloatingSkillText(270, 300, `CHIÊU MỘ THÀNH CÔNG: ${dbInfo.name}! 🎉`, "#ffeb3b");
             }
         }
 
@@ -1147,7 +1168,7 @@ class GameScene extends Phaser.Scene {
         let listContainer = this.add.container(0, 0);
         popup.add(listContainer);
 
-        const drawAvailableHeroes = () => {
+       const drawAvailableHeroes = () => {
             listContainer.removeAll(true);
             if (selectedSlotIndex === null) {
                 listContainer.add(this.add.text(270, 560, "(Hãy chọn 1 Slot trận pháp ở trên)", { font: 'italic 16px Arial', fill: '#888' }).setOrigin(0.5));
@@ -1156,21 +1177,26 @@ class GameScene extends Phaser.Scene {
 
             this.playerData.ownedHeroes.forEach((hero, index) => {
                 let dbInfo = this.HERO_DB[hero.id];
-                let px = 85 + (index * 100);
-                let py = 560;
+                
+                // --- TOÁN HỌC LƯỚI ĐA CỘT: Xếp tối đa 4 tướng trên 1 hàng dọc ---
+                let col = index % 4; // Chia dư cho 4 để tính cột (Từ 0 đến 3)
+                let row = Math.floor(index / 4); // Chia lấy nguyên để tính hàng (Tự động xuống hàng)
+                
+                let px = 105 + (col * 110); // Căn lề trái 105, mỗi ô cách nhau 110px
+                let py = 530 + (row * 85);  // Đẩy nhẹ lên trên, mỗi hàng cách nhau 85px
 
                 // 1. Vẽ khung nút gỗ trước
-                let btn = this.add.rectangle(px, py, 80, 60, 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(1, 0xffffff);
+                let btn = this.add.rectangle(px, py, 95, 75, 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(1, 0xffffff);
                 listContainer.add(btn);
 
                 // 2. Vẽ ảnh tướng đè lên trên nút gỗ
                 if (this.textures.exists(hero.id)) {
-                    let img = this.add.image(px, py - 10, hero.id).setDisplaySize(40, 40);
+                    let img = this.add.image(px, py - 10, hero.id).setDisplaySize(45, 45);
                     listContainer.add(img);
                 }
 
                 // 3. Vẽ chữ tên tướng
-                let txt = this.add.text(px, py + 20, dbInfo.name, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5);
+                let txt = this.add.text(px, py + 24, dbInfo.name, { font: 'bold 10px Arial', fill: '#fff' }).setOrigin(0.5);
                 listContainer.add(txt);
 
                 btn.on('pointerdown', () => {

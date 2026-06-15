@@ -957,6 +957,9 @@ class GameScene extends Phaser.Scene {
     // =======================================================
 
     // --- POPUP 1: QUẢN LÝ TƯỚNG LĨNH (MẶC ĐỒ, LÊN CẤP, TÁI SINH) ---
+   // =======================================================
+    // 8. POPUP QUẢN LÝ TƯỚNG LĨNH (BẢN TỰ PHÒNG THỦ KHÔNG THỂ LỖI)
+    // =======================================================
     showHeroManagerPopup() {
         if (this.isPopupOpen) return;
         this.isPopupOpen = true;
@@ -964,6 +967,7 @@ class GameScene extends Phaser.Scene {
         let popup = this.add.container(0, 0).setDepth(600);
         let bgMask = this.add.rectangle(270, 480, 540, 960, 0x000000, 0.85).setInteractive();
         let board = this.add.rectangle(270, 480, 500, 650, 0x2c3e50).setStrokeStyle(4, 0x1abc9c);
+        
         popup.add([bgMask, board]);
 
         let selectedHero = this.playerData.ownedHeroes[0];
@@ -1000,6 +1004,7 @@ class GameScene extends Phaser.Scene {
             let nameTxt = this.add.text(220, 400, `${dbInfo.name}\nLevel: ${selectedHero.level}`, { font: 'bold 18px Arial', fill: '#f1c40f', align: 'center' }).setOrigin(0.5);
             infoContainer.add([portrait, nameTxt]);
 
+            // Vẽ 4 ô trang bị
             let gearSlots = ['weapon', 'helmet', 'armor', 'boots'];
             let gearNames = { weapon: 'VŨ KHÍ ⚔️', helmet: 'MŨ 👑', armor: 'GIÁP 🛡️', boots: 'GIÀY 🥾' };
             
@@ -1053,7 +1058,28 @@ class GameScene extends Phaser.Scene {
                 drawHeroList();
             });
 
-            infoContainer.add([upgradeBtn, upgradeText, rebirthBtn, rebirthText, lvlUpBtn, lvlUpText]);
+            // --- BẢN TỰ PHÒNG THỦ TRÁNH LỖI PHÂN RÃ CACHE CỦA TRÌNH DUYỆT ---
+            let rColors = this.rarityColors || { common: '#ffffff', uncommon: '#4caf50', rare: '#2196f3', epic: '#9c27b0', legendary: '#ff9800', mythic: '#f44336' };
+            let rNames = this.rarityNames || { common: 'Thường', uncommon: 'Ưu Tú', rare: 'Hiếm', epic: 'Ưu Việt', legendary: 'Huyền Thoại', mythic: 'Thần Thoại' };
+
+            // BẢNG CHIÊU THỨC DƯỚI BÊN PHẢI (Y=580, X=390)
+            let skillBox = this.add.rectangle(390, 580, 140, 140, 0x111111).setStrokeStyle(2, 0x1abc9c);
+            let skillTitle = this.add.text(390, 520, "CHIÊU THỨC", { font: 'bold 12px Arial', fill: '#1abc9c' }).setOrigin(0.5);
+            
+            let rarityColorHex = rColors[dbInfo.rarity];
+            let skillRarity = this.add.text(390, 542, `Phẩm: ${rNames[dbInfo.rarity]}`, { 
+                font: 'bold 11px Arial', 
+                fill: rarityColorHex 
+            }).setOrigin(0.5);
+
+            let skillDesc = this.add.text(328, 560, dbInfo.desc, { 
+                font: '10px Arial', 
+                fill: '#ffffff', 
+                lineSpacing: 3, 
+                wordWrap: { width: 125 } 
+            });
+
+            infoContainer.add([upgradeBtn, upgradeText, rebirthBtn, rebirthText, lvlUpBtn, lvlUpText, skillBox, skillTitle, skillRarity, skillDesc]);
         };
 
         drawHeroList();

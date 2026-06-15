@@ -331,6 +331,16 @@ class GameScene extends Phaser.Scene {
    executeAutoBattle() {
         if (!this.currentMonster || this.currentMonster.hp <= 0 || this.isPopupOpen) return;
 
+           // --- ĐÃ THÊM: HIỆU ỨNG THIÊU ĐỐT CỦA CHU DU (DoT) ---
+        if (this.currentMonster.isBurning && this.currentMonster.isBurning > 0) {
+            let dotDmg = Math.floor(this.currentMonster.maxHp * 0.05); // Trừ 5% máu tối đa quái mỗi hiệp
+            this.currentMonster.hp -= dotDmg;
+            this.currentMonster.isBurning--;
+            
+            this.updateMonsterHpBar();
+            this.showDamageText(this.monsterSprite.x, this.monsterSprite.y - 80, `${dotDmg} 🔥`, false, '#ff5722');
+        }
+
         let totalDamage = 0;
         let isUltimateTriggered = false; 
 
@@ -378,35 +388,155 @@ class GameScene extends Phaser.Scene {
         this.checkMonsterDeath();
     }
 
-    castHeroUltimate(heroState, visual, baseDmg) {
+   castHeroUltimate(heroState, visual, baseDmg) {
         let finalDmg = baseDmg;
         let skillName = "";
         let color = "#ffffff";
 
+        // Tích lũy linh khí cho Tư Mã Ý mỗi khi có người ra chiêu
         this.simaYiBuffCount++;
 
         switch (heroState.id) {
-            case "hero_2": 
-                skillName = "GA TRỜI SẤM SÉT"; finalDmg = baseDmg * 2; heroState.isDefBuffed = 3; color = "#ff9800";
+            case "hero_1": // LỮ BỐ (TÂM MA LẬT KÈO)
+                skillName = "TÂM MA PHÁP DIỆT";
+                // Nếu máu dưới 30%, sát thương tăng x4 và hút máu 50%!
+                let isTamMa = (heroState.hp / heroState.maxHp) < 0.3;
+                if (isTamMa) {
+                    finalDmg = baseDmg * 4;
+                    color = "#ff1111"; // Màu đỏ máu rực lửa
+                    this.showFloatingSkillText(visual.sprite.x, visual.sprite.y - 70, "HÓA ĐIÊN TÂM MA! 😈", "#ff1111");
+                    
+                    // Hút máu 50% sát thương gây ra
+                    let heal = Math.floor(finalDmg * 0.5);
+                    heroState.hp = Math.min(heroState.maxHp, heroState.hp + heal);
+                    this.showDamageText(visual.sprite.x, visual.sprite.y, `+${heal} HP`, false, '#2ecc71');
+                } else {
+                    finalDmg = baseDmg * 2;
+                    color = "#ff5555";
+                }
                 break;
-            case "hero_3": 
-                let multiplier = 3 + (this.simaYiBuffCount * 0.15); 
-                skillName = "U MINH QUỶ HỎA"; finalDmg = Math.floor(baseDmg * multiplier); color = "#9c27b0";
+
+            case "hero_2": // TRƯƠNG PHI (HUYỀN THOẠI HÚ GIÁP)
+                skillName = "GA TRỜI SẤM SÉT"; 
+                finalDmg = baseDmg * 2; 
+                heroState.isDefBuffed = 3; // Buff giáp trong 3 hiệp
+                color = "#ff9800";
+                this.showDamageText(visual.sprite.x, visual.sprite.y - 40, "GIÁP ⬆", "#3498db");
                 break;
-            case "hero_5": 
-                skillName = "THANH LONG TIỄN"; finalDmg = baseDmg * 4; color = "#ff3333";
-                if (this.currentMonster.hp - finalDmg <= 0) heroState.energy = 100;
+
+            case "hero_3": // TƯ MÃ Ý (PHÁP SƯ VÔ HẠN TÍCH LŨY)
+                skillName = "U MINH QUỶ HỎA"; 
+                let multiplier = 3 + (this.simaYiBuffCount * 0.15); // x3 + 15% mỗi lần có người tung chiêu
+                finalDmg = Math.floor(baseDmg * multiplier); 
+                color = "#9c27b0";
                 break;
-            case "hero_7": 
-                skillName = "KỲ MÔN ĐỘN GIÁP"; finalDmg = baseDmg * 2; color = "#2196f3";
+
+            case "hero_4": // CHU DU (HỎA THIÊU TOÀN DIỆN - DoT)
+                skillName = "HỎA THIÊU XÍCH BÍCH";
+                finalDmg = baseDmg * 2;
+                color = "#ff5722";
+                // Áp dụng thiêu đốt lên quái vật trong 3 hiệp (DoT)
+                this.currentMonster.isBurning = 3;
+                this.showDamageText(this.monsterSprite.x, this.monsterSprite.y - 40, "THIÊU ĐỐT! 🔥", "#ff5722");
+                break;
+
+            case "hero_5": // QUAN VŨ (NHẤT KÍCH TẤT SÁT - RESET NỘ)
+                skillName = "THANH LONG TIỄN"; 
+                finalDmg = baseDmg * 4; 
+                color = "#ff3333";
+                if (this.currentMonster.hp - finalDmg <= 0) {
+                    heroState.energy = 100;
+                    this.time.delayedCall(400, () => {
+                        this.showDamageText(visual.sprite.x, visual.sprite.y - 40, "RESET NỘ!", "#ffeb3b");
+                    });
+                }
+                break;
+
+            case "hero_6": // TÔN SÁCH (SÁT THỦ XUYÊN GIÁP)
+                skillName = "BÁ VƯƠNG KÍCH";
+                // Sát thương x3.5, hoàn toàn bỏ qua phòng thủ của Quái/Boss!
+                finalDmg = Math.floor(baseDmg * 3.5) + this.currentMonster.def; 
+                color = "#e74c3c";
+                this.showDamageText(this.monsterSprite.x, this.monsterSprite.y - 40, "XUYÊN THỦ! 🛡️❌", "#e74c3c");
+                break;
+
+            case "hero_7": // GIA CÁT LƯỢNG (THẦN KHỐNG CHẾ)
+                skillName = "KỲ MÔN ĐỘN GIÁP"; 
+                finalDmg = baseDmg * 2; 
+                color = "#2196f3";
                 if (Math.random() < 0.4) {
                     this.currentMonster.isStunned = true;
                     this.showDamageText(this.monsterSprite.x, this.monsterSprite.y - 40, "💫 CHOÁNG!", "#2196f3");
                 }
                 break;
-            case "hero_10": 
-                skillName = "MỘC DIỆP SINH CƠ"; finalDmg = 0; color = "#2ecc71";
+
+            case "hero_8": // QUÁCH GIA (PHÁP SƯ ĐÓNG BĂNG)
+                skillName = "DI KẾ ĐỊNH LIÊU ĐÔNG";
+                finalDmg = baseDmg * 2.5;
+                color = "#00bcd4";
+                if (Math.random() < 0.4) {
+                    this.currentMonster.isStunned = true;
+                    this.showDamageText(this.monsterSprite.x, this.monsterSprite.y - 40, "❄️ ĐÓNG BĂNG!", "#00bcd4");
+                }
+                break;
+
+            case "hero_9": // THÁI VĂN CƠ (KHỐNG CHẾ ĐƠN CỰC MẠNH)
+                skillName = "HỒ GIA THẬP BÁT ĐIỆP";
+                finalDmg = baseDmg * 2;
+                color = "#00e5ff";
+                if (Math.random() < 0.5) { // 50% Đóng băng quái
+                    this.currentMonster.isStunned = true;
+                    this.showDamageText(this.monsterSprite.x, this.monsterSprite.y - 40, "❄️ ĐÓNG BĂNG!", "#00e5ff");
+                }
+                break;
+
+            case "hero_10": // HOA ĐÀ (THẦN Y HỒI MÁU TOÀN ĐỘI)
+                skillName = "MỘC DIỆP SINH CƠ"; 
+                finalDmg = 0; 
+                color = "#2ecc71";
                 this.healWholeTeam(Math.floor(baseDmg * 1.5));
+                break;
+
+            case "hero_11": // CHÂN CƠ (HỒI MÁU VÀ GIẢI KHỐNG CHO CHỦ LỰC)
+                skillName = "KINH HỒNG VŨ";
+                finalDmg = 0;
+                color = "#e91e63";
+                
+                // Tìm tướng có Công (ATK) cao nhất hiện tại trong đội hình để buff máu
+                let targetHero = null;
+                let maxAtk = -1;
+                this.playerData.lineup.forEach(hId => {
+                    if (!hId) return;
+                    let hState = this.playerData.ownedHeroes.find(h => h.id === hId);
+                    if (hState && hState.hp > 0) {
+                        let realAtk = this.HERO_DB[hId].baseAtk * hState.level;
+                        if (realAtk > maxAtk) {
+                            maxAtk = realAtk;
+                            targetHero = hState;
+                        }
+                    }
+                });
+
+                if (targetHero) {
+                    let heal = Math.floor(baseDmg * 2.5); // Bơm máu x2.5 cực mạnh cho chủ lực
+                    targetHero.hp = Math.min(targetHero.maxHp, targetHero.hp + heal);
+                    
+                    // Cập nhật thanh máu UI tướng chủ lực
+                    let visual = this.heroVisuals.find(v => v.id === targetHero.id);
+                    if (visual) {
+                        this.tweens.add({ targets: visual.hpFill, width: 60 * (targetHero.hp / targetHero.maxHp), duration: 200 });
+                        this.showDamageText(visual.sprite.x, visual.sprite.y, `+${heal} HP`, false, '#2ecc71');
+                    }
+                }
+                break;
+
+            case "hero_12": // ĐIÊU THUYỀN (GIẢM CÔNG ĐỊCH)
+                skillName = "BẾ NGUYỆT TRẢM";
+                finalDmg = baseDmg * 2.5;
+                color = "#ff4081";
+                // Giảm 30% công quái vật trong 3 hiệp
+                this.currentMonster.isAtkDebuffed = 3;
+                this.showDamageText(this.monsterSprite.x, this.monsterSprite.y - 40, "CÔNG ⬇", "#ff4081");
                 break;
         }
 
@@ -439,12 +569,11 @@ class GameScene extends Phaser.Scene {
     // =======================================================
     // QUÁI VẬT PHẢN CÔNG
     // =======================================================
-    executeMonsterAttack() {
+   executeMonsterAttack() {
         if (!this.currentMonster || this.currentMonster.hp <= 0 || this.isPopupOpen) return;
 
         if (this.currentMonster.isStunned) {
             this.currentMonster.isStunned = false;
-            this.showDamageText(this.monsterSprite.x, this.monsterSprite.y - 40, "MẤT LƯỢT!", "#aaa");
             return;
         }
 
@@ -459,7 +588,13 @@ class GameScene extends Phaser.Scene {
             targetVisual = this.heroVisuals.find(v => v.id === targetHero.id);
         }
 
+        // --- ĐÃ THÊM: KHẤU TRỪ SÁT THƯƠNG GIẢM CÔNG CỦA ĐIÊU THUYỀN ---
         let dmg = this.currentMonster.atk; 
+        if (this.currentMonster.isAtkDebuffed && this.currentMonster.isAtkDebuffed > 0) {
+            dmg = Math.floor(dmg * 0.7); // Giảm 30% sát thương quái gây ra
+            this.currentMonster.isAtkDebuffed--;
+        }
+        
         if (targetHero.id === "hero_2" && targetHero.isDefBuffed > 0) {
             dmg = Math.floor(dmg * 0.5);
             targetHero.isDefBuffed--;
@@ -476,6 +611,12 @@ class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: this.monsterSprite, y: 220, yoyo: true, duration: 150 });
         
         this.showDamageText(targetVisual.sprite.x, targetVisual.sprite.y, dmg, false, '#ff3333');
+
+        // --- ĐÃ THÊM: NỘI TẠI QUÁCH GIA (BỊ CẮN CÓ 30% ĐÓNG BĂNG ĐỊCH) ---
+        if (targetHero.id === "hero_8" && Math.random() < 0.3) {
+            this.currentMonster.isStunned = true;
+            this.showDamageText(this.monsterSprite.x, this.monsterSprite.y - 40, "❄️ BĂNG PHONG!", "#00bcd4");
+        }
 
         this.checkPlayerTeamDeath();
     }

@@ -11,7 +11,7 @@ class GameScene extends Phaser.Scene {
         }
 
         // =======================================================
-        // 1. DATABASE TƯỚNG (THE HERO DATABASE)
+        // 1. TỪ ĐIỂN TƯỚNG (HERO DATABASE)
         // =======================================================
         this.HERO_DB = {
             "hero_1":  { id: "hero_1", name: "Lữ Bố", class: "warrior", rarity: "red", baseAtk: 150, baseHp: 1000, desc: "Tâm Ma: Máu dưới 30% tăng bạo kích, hút máu." },
@@ -29,119 +29,226 @@ class GameScene extends Phaser.Scene {
         };
 
         // =======================================================
-        // 2. STATE: TRẠNG THÁI NGƯỜI CHƠI (CORE STATE)
+        // 2. HỆ THỐNG LOAD GAME (AN TOÀN TUYỆT ĐỐI)
         // =======================================================
-        this.player = {
-            stage: 1,           
+        let savedData = localStorage.getItem('saltedHeroesSave');
+
+        let defaultPlayerState = {
+            currentStage: 1,           
             stageProgress: 0,   
             isBossStage: false,
-            gameState: 'advancing', // 'advancing' (đang leo ải), 'stuck' (kẹt ải treo máy)
-            gold: 0,
+            gameState: 'advancing', 
+            gold: 10000,
             chestPoints: 0,
-            ownedHeroes: ["hero_2", "hero_3", "hero_5", "hero_7", "hero_10"],
-            lineup: [
-                { id: "hero_2", level: 1, energy: 0, hp: 1500, maxHp: 1500, isDefBuffed: 0 }, // Trương Phi (Hàng trước)
-                { id: "hero_5", level: 1, energy: 0, hp: 850, maxHp: 850 },   // Quan Vũ (Hàng trước)
-                { id: "hero_3", level: 1, energy: 0, hp: 800, maxHp: 800 },   // Tư Mã Ý (Hàng sau)
-                { id: "hero_7", level: 1, energy: 0, hp: 800, maxHp: 800 },   // Gia Cát Lượng (Hàng sau)
-                { id: "hero_10", level: 1, energy: 0, hp: 950, maxHp: 950 }   // Hoa Đà (Hàng sau)
-            ]
+            chests: { bronze: 20, silver: 5, gold: 2, platinum: 1 },
+            advanceStones: 50, 
+            // DANH SÁCH TƯỚNG SỞ HỮU (Mỗi tướng sở hữu riêng 4 món đồ hàn chết!)
+            ownedHeroes: [
+                { 
+                    id: "hero_2", name: "Trương Phi", level: 1, energy: 0, shards: 15, goldSpent: 0,
+                    equipment: {
+                        weapon: { name: "Xà Mâu 🪓", level: 1, rarity: "common", atk: 15 },
+                        helmet: { name: "Mũ Sắt 👑", level: 1, rarity: "common", hp: 50 },
+                        armor:  { name: "Giáp Da 🛡️", level: 1, rarity: "common", def: 5 },
+                        boots:  { name: "Giày Vải 🥾", level: 1, rarity: "common", hp: 30 }
+                    }
+                },
+                { 
+                    id: "hero_5", name: "Quan Vũ", level: 1, energy: 0, shards: 0, goldSpent: 0,
+                    equipment: {
+                        weapon: { name: "Thanh Long Đao 🪓", level: 1, rarity: "common", atk: 25 },
+                        helmet: { name: "Khăn Vải 👑", level: 1, rarity: "common", hp: 40 },
+                        armor:  { name: "Thanh Y 🛡️", level: 1, rarity: "common", def: 4 },
+                        boots:  { name: "Giày Thô 🥾", level: 1, rarity: "common", hp: 25 }
+                    }
+                },
+                { 
+                    id: "hero_3", name: "Tư Mã Ý", level: 1, energy: 0, shards: 0, goldSpent: 0,
+                    equipment: {
+                        weapon: { name: "Quạt Lông Vũ 🪓", level: 1, rarity: "common", atk: 20 },
+                        helmet: { name: "Mũ Vải 👑", level: 1, rarity: "common", hp: 30 },
+                        armor:  { name: "Hắc Bào 🛡️", level: 1, rarity: "common", def: 3 },
+                        boots:  { name: "Hài Thêu 🥾", level: 1, rarity: "common", hp: 20 }
+                    }
+                },
+                { 
+                    id: "hero_7", name: "Gia Cát Lượng", level: 1, energy: 0, shards: 0, goldSpent: 0,
+                    equipment: {
+                        weapon: { name: "Quạt Bát Quái 🪓", level: 1, rarity: "common", atk: 18 },
+                        helmet: { name: "Khăn Luân Cân 👑", level: 1, rarity: "common", hp: 35 },
+                        armor:  { name: "Bát Quái Bào 🛡️", level: 1, rarity: "common", def: 3 },
+                        boots:  { name: "Hài Vải 🥾", level: 1, rarity: "common", hp: 22 }
+                    }
+                },
+                { 
+                    id: "hero_10", name: "Hoa Đà", level: 1, energy: 0, shards: 0, goldSpent: 0,
+                    equipment: {
+                        weapon: { name: "Trượng Gỗ 🪓", level: 1, rarity: "common", atk: 12 },
+                        helmet: { name: "Nón Lá 👑", level: 1, rarity: "common", hp: 45 },
+                        armor:  { name: "Bố Y 🛡️", level: 1, rarity: "common", def: 4 },
+                        boots:  { name: "Thảo Hài 🥾", level: 1, rarity: "common", hp: 28 }
+                    }
+                }
+            ],
+            
+            lineup: ["hero_2", "hero_5", "hero_3", "hero_7", "hero_10"]
         };
 
-        // Chỉ số tích lũy của Tư Mã Ý 
+        if (savedData) {
+            try {
+                let parsedData = JSON.parse(savedData);
+                this.playerData = Object.assign({}, defaultPlayerState, parsedData);
+                console.log("🟢 [HỆ THỐNG]: Nạp thành công tiến trình cũ!");
+            } catch (e) {
+                console.error("🔴 [HỆ THỐNG]: Bản Save bị lỗi. Khởi tạo lại từ đầu!");
+                this.playerData = defaultPlayerState;
+            }
+        } else {
+            console.log("🟢 [HỆ THỐNG]: Không có bản Save cũ. Tạo nhân vật mới!");
+            this.playerData = defaultPlayerState;
+        }
+
+         // =======================================================
+        // --- THÊM ĐOẠN CODE "VÁ DATA" SIÊU CẤP CHỐNG SẬP GAME Ở ĐÂY ---
+        // =======================================================
+        this.playerData.ownedHeroes.forEach(hero => {
+            // Nếu phát hiện tướng từ bản save cũ thiếu hòm đồ hàn chết, tự động vá đồ cấp 1 vào
+            if (!hero.equipment) {
+                hero.equipment = {
+                    weapon: { name: "Binh Khí Thô 🪓", level: 1, rarity: "common", atk: 15 },
+                    helmet: { name: "Mũ Sắt Thô 👑", level: 1, rarity: "common", hp: 50 },
+                    armor:  { name: "Giáp Da Thô 🛡️", level: 1, rarity: "common", def: 5 },
+                    boots:  { name: "Giày Thô 🥾", level: 1, rarity: "common", hp: 30 }
+                };
+            }
+            // Vá thêm các thuộc tính shards và goldSpent nếu bản save cũ thiếu
+            if (hero.shards === undefined) hero.shards = 0;
+            if (hero.goldSpent === undefined) hero.goldSpent = 0;
+        });
+        // =======================================================
+
+        // =======================================================
+        // 2. DICTIONARY & CONFIG
+        // =======================================================
+        this.equipmentTypes = ['weapon', 'hat', 'clothes', 'belt', 'shoes', 'ring', 'bracelet', 'necklace', 'jade', 'amulet', 'mirror', 'seal'];
+
+        // =======================================================
+        // 3. TỪ ĐIỂN RƯƠNG GACHA (CHEST CONFIG)
+        // =======================================================
+        this.CHEST_DB = {
+            bronze:   { name: "Rương Đồng",      color: '#cd7f32', points: 1,  rates: { epic: 0.05, red: 0.01 } },
+            silver:   { name: "Rương Bạc",       color: '#c0c0c0', points: 5,  rates: { epic: 0.15, red: 0.05 } },
+            gold:     { name: "Rương Vàng",      color: '#f1c40f', points: 10, rates: { epic: 0.40, red: 0.10 } },
+            platinum: { name: "Bạch Kim",        color: '#e5e4e2', points: 50, rates: { epic: 0.70, red: 0.30 } } 
+        };
+        
+        // Nhóm Tướng Đỏ / Tím để Random dễ dàng
+        this.heroPool = { epic: [], red: [] };
+        for (let key in this.HERO_DB) {
+            let hero = this.HERO_DB[key];
+            if (hero.rarity === 'epic') this.heroPool.epic.push(hero.id);
+            if (hero.rarity === 'red') this.heroPool.red.push(hero.id);
+        }
+
         this.simaYiBuffCount = 0;
         this.isPopupOpen = false;
 
-        // --- QUẢN LÝ NHẠC NỀN CHÍNH ---
-        if (this.sound.get('bgm_battle')) this.sound.stopByKey('bgm_battle');
-        if (this.cache.audio.exists('bgm_main') && !this.sound.get('bgm_main')) {
-            this.sound.play('bgm_main', { loop: true, volume: 0.4 });
-        }
-
-        // --- BỘ QUẢN LÝ ÂM THANH AN TOÀN (SAFE AUDIO MANAGER) ---
-        this.sfx = {
-            chop: this.cache.audio.exists('sfx_chop') ? this.sound.add('sfx_chop') : null,
-            drop: this.cache.audio.exists('sfx_drop') ? this.sound.add('sfx_drop') : null,
-            equip: this.cache.audio.exists('sfx_equip') ? this.sound.add('sfx_equip') : null,
-            sell: this.cache.audio.exists('sfx_sell') ? this.sound.add('sfx_sell') : null,
-            start: this.cache.audio.exists('battle_start') ? this.sound.add('battle_start') : null,
-            hit: this.cache.audio.exists('hit_normal') ? this.sound.add('hit_normal') : null,
-            crit: this.cache.audio.exists('hit_crit') ? this.sound.add('hit_crit') : null,
-            dodge: this.cache.audio.exists('dodge') ? this.sound.add('dodge') : null,
-            heal: this.cache.audio.exists('heal') ? this.sound.add('heal') : null,
-            stun: this.cache.audio.exists('stun') ? this.sound.add('stun') : null,
-            win: this.cache.audio.exists('win') ? this.sound.add('win') : null,
-            lose: this.cache.audio.exists('lose') ? this.sound.add('lose') : null
-        };
-
-        // Dựng Giao diện
+        // =======================================================
+        // 4. KHỞI TẠO ĐỒ HỌA VÀ UI
+        // =======================================================
         this.createUI();
+        this.spawnMonster();
 
-        // --- THIẾT LẬP CÁC BỘ ĐẾM THỜI GIAN AN TOÀN (ARROW FUNCTIONS) ---
-        // Auto-Battle của Đội hình: Cứ mỗi 1.5 giây chém quái 1 lần
+        this.heroVisuals = []; 
+        this.renderLineupUI();
+
+        // BỘ ĐẾM AUTO BATTLE
         this.battleTimer = this.time.addEvent({
             delay: 1500,
             callback: () => { this.executeAutoBattle(); }, 
             loop: true
         });
 
-        // Quái vật tự động chém lại hàng tiền tuyến mỗi 2.5 giây
+        // BỘ ĐẾM QUÁI TẤN CÔNG
         this.monsterAttackTimer = this.time.addEvent({
             delay: 2500,
             callback: () => { this.executeMonsterAttack(); }, 
             loop: true
         });
+
+        // AUTO-SAVE MỖI 5 GIÂY 
+        this.time.addEvent({
+            delay: 5000, 
+            callback: () => { this.saveGame(); }, 
+            loop: true
+        });
     }
 
+    // =======================================================
+    // UI CỐT LÕI
+    // =======================================================
     createUI() {
-        // Text thông tin ải (Góc trên cùng)
-        this.stageText = this.add.text(270, 40, `ẢI ${this.player.stage} - Lính (${this.player.stageProgress}/5)`, { 
-            font: 'bold 20px Arial', fill: '#fff', stroke: '#000', strokeThickness: 3 
-        }).setOrigin(0.5).setDepth(10);
+        this.stageText = this.add.text(270, 40, `ẢI ${this.playerData.currentStage} - Lính (${this.playerData.stageProgress}/5)`, { 
+            font: 'bold 24px Arial', fill: '#fff', stroke: '#000', strokeThickness: 4 
+        }).setOrigin(0.5);
 
-        this.stateText = this.add.text(270, 70, this.player.gameState === 'advancing' ? ">> ĐANG LEO ẢI <<" : "|| ĐANG TREO MÁY ||", { 
-            font: 'bold 16px Arial', fill: this.player.gameState === 'advancing' ? '#2ecc71' : '#e74c3c' 
-        }).setOrigin(0.5).setDepth(10);
+        this.stateText = this.add.text(270, 70, this.playerData.gameState === 'advancing' ? ">> ĐANG LEO ẢI <<" : "|| ĐANG TREO MÁY ||", { 
+            font: 'bold 16px Arial', fill: this.playerData.gameState === 'advancing' ? '#2ecc71' : '#e74c3c' 
+        }).setOrigin(0.5);
 
-        // --- KHỞI TẠO NÚT KHIÊU CHIẾN BOSS (Chỉ hiện khi bị Kẹt Ải) ---
+        // Nút khiêu chiến Boss
         this.bossBtn = this.add.rectangle(270, 150, 180, 45, 0xd32f2f).setStrokeStyle(2, 0xffffff).setInteractive({ useHandCursor: true }).setDepth(10).setVisible(false);
         this.bossBtnText = this.add.text(270, 150, 'KHIÊU CHIẾN BOSS', { font: 'bold 14px Arial', fill: '#ffffff' }).setOrigin(0.5).setDepth(11).setVisible(false);
         this.bossBtn.on('pointerdown', () => this.challengeBoss());
 
-        // Sinh Quái Vật
         this.spawnMonster();
 
-        // Vẽ Đội hình 5 Tướng
         this.heroVisuals = []; 
         this.renderLineupUI();
 
-        // VÙNG CLICKER TRỢ CHIẾN (Bấm tay phóng cầu lửa)
+        // VÙNG CLICKER (BẤM ĐỂ ĐÁNH QUÁI)
         this.clickArea = this.add.rectangle(270, 250, 540, 300, 0x000000, 0.01).setInteractive({ useHandCursor: true });
         this.clickArea.on('pointerdown', this.onPlayerClick, this);
 
-        // MENU CHỨC NĂNG DƯỚI CÙNG
+        // --- KHU VỰC DƯỚI: MENU CHỨC NĂNG CHUẨN 2.0 ---
         let bottomPanel = this.add.rectangle(270, 800, 540, 320, 0x111111, 0.9).setStrokeStyle(4, 0x34495e);
-        this.goldText = this.add.text(40, 660, `Vàng: ${this.player.gold}`, { font: 'bold 18px Arial', fill: '#f1c40f' });
-        this.chestText = this.add.text(350, 660, `Rương: 0`, { font: 'bold 18px Arial', fill: '#bdc3c7' });
+        this.goldText = this.add.text(40, 660, `Vàng: ${this.playerData.gold}`, { font: 'bold 18px Arial', fill: '#f1c40f' });
+        this.chestPointText = this.add.text(280, 660, `Đá Đột Phá: ${this.playerData.advanceStones || 0} 💎`, { font: 'bold 18px Arial', fill: '#3498db' });
 
-        this.createMenuButton(135, 750, "ĐỘI HÌNH");
-        this.createMenuButton(405, 750, "MỞ RƯƠNG");
-        this.createMenuButton(135, 850, "TƯỚNG LĨNH");
-        this.createMenuButton(405, 850, "CỬA HÀNG");
+        // LIÊN KẾT 4 NÚT MENU VỚI 4 POPUP ĐỘC LẬP
+        this.createMenuButton(135, 750, "ĐỘI HÌNH", () => this.showLineupPopup());
+        this.createMenuButton(405, 750, "MỞ RƯƠNG", () => this.showChestPopup());
+        this.createMenuButton(135, 850, "TƯỚNG LĨNH", () => this.showHeroManagerPopup());
+        this.createMenuButton(405, 850, "CỬA HÀNG", () => this.showShopPopup());
+
+        
+    }
+
+   createMenuButton(x, y, text, callback = null) {
+        let btn = this.add.rectangle(x, y, 200, 55, 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(2, 0x2c3e50);
+        this.add.text(x, y, text, { font: 'bold 18px Arial', fill: '#ecf0f1' }).setOrigin(0.5);
+        btn.on('pointerdown', () => {
+            if (this.isPopupOpen) return; // Nếu đang mở popup khác thì cấm bấm
+            this.tweens.add({ targets: btn, scale: 0.9, yoyo: true, duration: 50 });
+            if (callback) callback(); // Kích hoạt popup
+        });
     }
 
     renderLineupUI() {
         const positions = [
-            { x: 180, y: 400 }, { x: 360, y: 400 }, 
-            { x: 90,  y: 500 }, { x: 270, y: 500 }, { x: 450, y: 500 } 
+            { x: 180, y: 400 }, { x: 360, y: 400 }, // Hàng trước
+            { x: 90,  y: 500 }, { x: 270, y: 500 }, { x: 450, y: 500 } // Hàng sau
         ];
 
-        this.player.lineup.forEach((hero, index) => {
-            let dbInfo = this.HERO_DB[hero.id];
-            let sprite;
+        this.playerData.lineup.forEach((heroId, index) => {
+            if (!heroId) return;
+
+            let heroState = this.playerData.ownedHeroes.find(h => h.id === heroId);
+            let dbInfo = this.HERO_DB[heroId];
             
-            if (this.textures.exists(hero.id)) {
-                sprite = this.add.sprite(positions[index].x, positions[index].y, hero.id).setDisplaySize(80, 80).setDepth(10);
+            let sprite;
+            if (this.textures.exists(heroId)) {
+                sprite = this.add.sprite(positions[index].x, positions[index].y, heroId).setDisplaySize(80, 80).setDepth(10);
             } else {
                 sprite = this.add.rectangle(positions[index].x, positions[index].y, 60, 60, 0x3498db).setDepth(10);
             }
@@ -152,10 +259,10 @@ class GameScene extends Phaser.Scene {
             let hpFill = this.add.rectangle(positions[index].x - 30, positions[index].y + 53, 60, 6, 0x2ecc71).setOrigin(0, 0.5).setDepth(12);
 
             let energyBg = this.add.rectangle(positions[index].x, positions[index].y + 61, 60, 6, 0x333333).setDepth(11);
-            let energyFill = this.add.rectangle(positions[index].x - 30, positions[index].y + 61, (hero.energy/100)*60, 6, 0xf1c40f).setOrigin(0, 0.5).setDepth(12);
+            let energyFill = this.add.rectangle(positions[index].x - 30, positions[index].y + 61, (heroState.energy/100)*60, 6, 0xf1c40f).setOrigin(0, 0.5).setDepth(12);
 
             this.heroVisuals.push({ 
-                id: hero.id, 
+                id: heroId, 
                 sprite: sprite, 
                 originalY: positions[index].y, 
                 hpFill: hpFill, 
@@ -164,9 +271,6 @@ class GameScene extends Phaser.Scene {
         });
     }
 
-    // =======================================================
-    // TẠO QUÁI VẬT & BOSS (ĐÃ ĐỒNG BỘ stage VÀ SỬA LỖI ĐẮT GIÁ)
-    // =======================================================
     spawnMonster() {
         if (this.monsterSprite) {
             this.tweens.killTweensOf(this.monsterSprite);
@@ -176,21 +280,18 @@ class GameScene extends Phaser.Scene {
         if (this.monsterHpBg) this.monsterHpBg.destroy();
         if (this.monsterHpText) this.monsterHpText.destroy();
 
-        let isBoss = this.player.stageProgress >= 5;
-        this.player.isBossStage = isBoss;
+        let isBoss = this.playerData.stageProgress >= 5;
+        this.playerData.isBossStage = isBoss;
 
         if (isBoss) {
             let bossId = "hero_1"; 
             let bossDb = this.HERO_DB[bossId];
             
             this.currentMonster = {
-                id: bossId,
-                name: "BOSS " + bossDb.name,
-                isBoss: true,
-                maxHp: bossDb.baseHp * this.player.stage * 10,
-                hp: bossDb.baseHp * this.player.stage * 10,
-                atk: 35 * this.player.stage, // Đã fix: Thêm lực tấn công cho Boss
-                isStunned: false
+                id: bossId, name: "BOSS " + bossDb.name, isBoss: true, isStunned: false,
+                maxHp: bossDb.baseHp * 10 * this.playerData.currentStage,
+                hp: bossDb.baseHp * 10 * this.playerData.currentStage,
+                atk: 35 * this.playerData.currentStage 
             };
             
             if (this.textures.exists(bossId)) {
@@ -200,13 +301,10 @@ class GameScene extends Phaser.Scene {
             }
         } else {
             this.currentMonster = {
-                id: "mob",
-                name: "Lính Lác",
-                isBoss: false,
-                maxHp: 500 * this.player.stage,
-                hp: 500 * this.player.stage,
-                atk: 15 * this.player.stage, // Đã fix: Thêm lực tấn công cho Lính
-                isStunned: false
+                id: "mob", name: "Lính Lác", isBoss: false, isStunned: false,
+                maxHp: 500 * this.playerData.currentStage,
+                hp: 500 * this.playerData.currentStage,
+                atk: 15 * this.playerData.currentStage
             };
             
             if (this.textures.exists('mob_1')) {
@@ -216,57 +314,65 @@ class GameScene extends Phaser.Scene {
             }
         }
 
-        // Vẽ Thanh Máu của Quái vật
         this.monsterHpBg = this.add.rectangle(270, 130, 200, 15, 0x333333).setDepth(5);
         this.monsterHpBar = this.add.rectangle(170, 130, 200, 15, 0xe74c3c).setOrigin(0, 0.5).setDepth(6); 
-        
-        this.monsterHpText = this.add.text(270, 130, `${this.currentMonster.hp}/${this.currentMonster.maxHp}`, { 
-            font: 'bold 11px Arial', fill: '#ffffff'
-        }).setOrigin(0.5).setDepth(7);
-
-        this.stageText.setText(isBoss ? `ẢI ${this.player.stage} - BOSS` : `ẢI ${this.player.stage} - Lính (${this.player.stageProgress}/5)`);
+        this.monsterHpText = this.add.text(270, 130, `${this.currentMonster.hp}/${this.currentMonster.maxHp}`, { font: 'bold 11px Arial', fill: '#ffffff' }).setOrigin(0.5).setDepth(7);
+        this.stageText.setText(isBoss ? `ẢI ${this.playerData.currentStage} - BOSS` : `ẢI ${this.playerData.currentStage} - Lính (${this.playerData.stageProgress}/5)`);
     }
 
     // =======================================================
-    // CHIẾN ĐẤU TỰ ĐỘNG & TÍCH NỘ TƯỚNG (AUTO-BATTLE)
+    // AUTO BATTLE & ULTIMATE SKILL
     // =======================================================
-    executeAutoBattle() {
-        if (!this.currentMonster || this.currentMonster.hp <= 0) return;
+   executeAutoBattle() {
+        if (!this.currentMonster || this.currentMonster.hp <= 0 || this.isPopupOpen) return;
 
         let totalDamage = 0;
         let isUltimateTriggered = false; 
 
         this.heroVisuals.forEach(visual => {
-            let heroState = this.player.lineup.find(h => h.id === visual.id);
+            let heroState = this.playerData.ownedHeroes.find(h => h.id === visual.id);
             let heroDb = this.HERO_DB[visual.id];
+            if (!heroState || heroState.hp <= 0) return;
+
+            // SÁT THƯƠNG THỰC TẾ = (Công Gốc Tướng * Level) + Công của riêng Vũ Khí con tướng đó!
+             let realAtk = (heroDb.baseAtk * heroState.level);
+            if (heroState.equipment && heroState.equipment.weapon) {
+                realAtk += heroState.equipment.weapon.atk;
+            }
             
-            // Nếu chết thì dừng chém
-            if (!heroState || heroState.hp <= 0 || isNaN(heroState.hp)) return;
-
-            let dmg = heroDb.baseAtk * heroState.level;
-
-            // Đòn đánh thường tích +25 nộ
-            heroState.energy += 25;
+            heroState.energy += 25; 
 
             if (heroState.energy >= 100) {
                 heroState.energy = 0; 
-                this.castHeroUltimate(heroState, visual, dmg);
+                this.castHeroUltimate(heroState, visual, realAtk); // Truyền Công thực tế vào đây!
                 isUltimateTriggered = true;
             } else {
-                // ĐÁNH THƯỜNG
-                this.currentMonster.hp -= dmg;
+                this.currentMonster.hp -= realAtk;
                 this.updateMonsterHpBar();
                 this.tweens.add({ targets: visual.sprite, y: visual.originalY - 20, yoyo: true, duration: 150 });
-                this.showDamageText(this.monsterSprite.x, this.monsterSprite.y, dmg);
             }
 
             this.tweens.add({ targets: visual.energyFill, width: (heroState.energy/100) * 60, duration: 200 });
+            totalDamage += realAtk;
         });
+
+        if (totalDamage > 0) {
+            let txt = this.add.text(270, 200, `-${totalDamage}`, { font: 'bold 26px Impact', fill: '#f1c40f', stroke: '#000', strokeThickness: 3 }).setOrigin(0.5);
+            this.tweens.add({ targets: txt, y: txt.y - 50, alpha: 0, duration: 800, onComplete: () => txt.destroy() });
+            
+            this.tweens.add({ targets: this.monsterSprite, y: 190, yoyo: true, duration: 50 });
+            this.monsterSprite.setTint(0xff0000);
+            this.time.delayedCall(100, () => this.monsterSprite.clearTint());
+        }
+
+        if (isUltimateTriggered) {
+            this.cameras.main.shake(150, 0.015);
+            this.cameras.main.flash(100, 255, 255, 255, 0.2); 
+        }
 
         this.checkMonsterDeath();
     }
 
-    // XỬ LÝ 5 KỸ NĂNG CHỦ ĐỘNG (ULTIMATES)
     castHeroUltimate(heroState, visual, baseDmg) {
         let finalDmg = baseDmg;
         let skillName = "";
@@ -275,51 +381,27 @@ class GameScene extends Phaser.Scene {
         this.simaYiBuffCount++;
 
         switch (heroState.id) {
-            case "hero_2": // TRƯƠNG PHI
-                skillName = "GA TRỜI SẤM SÉT";
-                finalDmg = baseDmg * 2;
-                heroState.isDefBuffed = 3; 
-                color = "#ff9800";
-                this.showDamageText(visual.sprite.x, visual.sprite.y - 40, "GIÁP ⬆", "#3498db");
+            case "hero_2": 
+                skillName = "GA TRỜI SẤM SÉT"; finalDmg = baseDmg * 2; heroState.isDefBuffed = 3; color = "#ff9800";
                 break;
-
-            case "hero_3": // TƯ MÃ Ý
-                skillName = "U MINH QUỶ HỎA";
+            case "hero_3": 
                 let multiplier = 3 + (this.simaYiBuffCount * 0.15); 
-                finalDmg = Math.floor(baseDmg * multiplier);
-                color = "#9c27b0";
+                skillName = "U MINH QUỶ HỎA"; finalDmg = Math.floor(baseDmg * multiplier); color = "#9c27b0";
                 break;
-
-            case "hero_5": // QUAN VŨ (NHẤT KÍCH TẤT SÁT)
-                skillName = "THANH LONG TIỄN";
-                finalDmg = baseDmg * 4;
-                color = "#ff3333";
-                
-                if (this.currentMonster.hp - finalDmg <= 0) {
-                    heroState.energy = 100; // Reset nộ ngay lập tức
-                    this.time.delayedCall(400, () => {
-                        this.showDamageText(visual.sprite.x, visual.sprite.y - 40, "RESET NỘ!", "#ffeb3b");
-                    });
-                }
+            case "hero_5": 
+                skillName = "THANH LONG TIỄN"; finalDmg = baseDmg * 4; color = "#ff3333";
+                if (this.currentMonster.hp - finalDmg <= 0) heroState.energy = 100;
                 break;
-
-            case "hero_7": // GIA CÁT LƯỢNG
-                skillName = "KỲ MÔN ĐỘN GIÁP";
-                finalDmg = baseDmg * 2;
-                color = "#2196f3";
+            case "hero_7": 
+                skillName = "KỲ MÔN ĐỘN GIÁP"; finalDmg = baseDmg * 2; color = "#2196f3";
                 if (Math.random() < 0.4) {
                     this.currentMonster.isStunned = true;
                     this.showDamageText(this.monsterSprite.x, this.monsterSprite.y - 40, "💫 CHOÁNG!", "#2196f3");
                 }
                 break;
-
-            case "hero_10": // HOA ĐÀ (BƠM MÁU)
-                skillName = "MỘC DIỆP SINH CƠ";
-                finalDmg = 0;
-                color = "#2ecc71";
-                
-                let healAmount = Math.floor(baseDmg * 1.5);
-                this.healWholeTeam(healAmount);
+            case "hero_10": 
+                skillName = "MỘC DIỆP SINH CƠ"; finalDmg = 0; color = "#2ecc71";
+                this.healWholeTeam(Math.floor(baseDmg * 1.5));
                 break;
         }
 
@@ -330,7 +412,6 @@ class GameScene extends Phaser.Scene {
             this.updateMonsterHpBar();
             this.showDamageText(this.monsterSprite.x, this.monsterSprite.y, finalDmg);
             this.tweens.add({ targets: this.monsterSprite, y: 190, yoyo: true, duration: 80 });
-            
             this.cameras.main.shake(100, 0.01);
         }
 
@@ -339,11 +420,10 @@ class GameScene extends Phaser.Scene {
 
     healWholeTeam(amount) {
         this.heroVisuals.forEach(visual => {
-            let heroState = this.player.lineup.find(h => h.id === visual.id);
+            let heroState = this.playerData.ownedHeroes.find(h => h.id === visual.id);
             if (!heroState || heroState.hp <= 0) return; 
 
             heroState.hp = Math.min(heroState.maxHp, heroState.hp + amount);
-            
             let hpRatio = heroState.hp / heroState.maxHp;
             this.tweens.add({ targets: visual.hpFill, width: 60 * hpRatio, duration: 200 });
 
@@ -352,10 +432,10 @@ class GameScene extends Phaser.Scene {
     }
 
     // =======================================================
-    // QUÁI VẬT PHẢN CÔNG (ĐÃ CHỐNG LỖI CHẾT BẤT TỬ)
+    // QUÁI VẬT PHẢN CÔNG
     // =======================================================
     executeMonsterAttack() {
-        if (!this.currentMonster || this.currentMonster.hp <= 0) return;
+        if (!this.currentMonster || this.currentMonster.hp <= 0 || this.isPopupOpen) return;
 
         if (this.currentMonster.isStunned) {
             this.currentMonster.isStunned = false;
@@ -363,22 +443,18 @@ class GameScene extends Phaser.Scene {
             return;
         }
 
-        // Random gõ đầu 1 trong 2 con hàng trước (Trương Phi - 0, Quan Vũ - 1)
-        let targetIndex = Math.random() > 0.5 ? 0 : 1;
-        let targetHero = this.player.lineup[targetIndex];
-        let targetVisual = this.heroVisuals[targetIndex];
+        let targetHeroId = this.playerData.lineup[Math.random() > 0.5 ? 0 : 1];
+        let targetHero = this.playerData.ownedHeroes.find(h => h.id === targetHeroId);
+        let targetVisual = this.heroVisuals.find(v => v.id === targetHeroId);
 
-        // Nếu hàng tiền tuyến chết hết, gõ hàng sau
-        if (this.player.lineup[0].hp <= 0 && this.player.lineup[1].hp <= 0) {
-            targetIndex = Phaser.Math.Between(2, 4);
-            targetHero = this.player.lineup[targetIndex];
-            targetVisual = this.heroVisuals[targetIndex];
+        if (!targetHero || targetHero.hp <= 0) {
+            let aliveHeroes = this.playerData.ownedHeroes.filter(h => h.hp > 0 && this.playerData.lineup.includes(h.id));
+            if (aliveHeroes.length === 0) return; 
+            targetHero = aliveHeroes[Math.floor(Math.random() * aliveHeroes.length)];
+            targetVisual = this.heroVisuals.find(v => v.id === targetHero.id);
         }
 
-        if (!targetHero || targetHero.hp <= 0 || isNaN(targetHero.hp)) return; 
-
-        let dmg = this.currentMonster.atk; // Atk đã được fix an toàn, không bao giờ ra NaN
-        
+        let dmg = this.currentMonster.atk; 
         if (targetHero.id === "hero_2" && targetHero.isDefBuffed > 0) {
             dmg = Math.floor(dmg * 0.5);
             targetHero.isDefBuffed--;
@@ -389,11 +465,11 @@ class GameScene extends Phaser.Scene {
         let hpRatio = targetHero.hp / targetHero.maxHp;
         this.tweens.add({ targets: targetVisual.hpFill, width: 60 * hpRatio, duration: 200 });
 
-        // Chịu đòn tăng +5 nộ khí
         targetHero.energy = Math.min(100, targetHero.energy + 5);
         this.tweens.add({ targets: targetVisual.energyFill, width: (targetHero.energy/100) * 60, duration: 200 });
 
         this.tweens.add({ targets: this.monsterSprite, y: 220, yoyo: true, duration: 150 });
+        
         this.showDamageText(targetVisual.sprite.x, targetVisual.sprite.y, dmg, false, '#ff3333');
 
         this.checkPlayerTeamDeath();
@@ -401,111 +477,294 @@ class GameScene extends Phaser.Scene {
 
     checkPlayerTeamDeath() {
         let isAllDead = true;
-        this.player.lineup.forEach(h => {
-            if (h.hp > 0) isAllDead = false;
+        this.playerData.lineup.forEach(hId => {
+            if (!hId) return;
+            let hero = this.playerData.ownedHeroes.find(h => h.id === hId);
+            if (hero && hero.hp > 0) isAllDead = false;
         });
 
         if (isAllDead) {
             console.log("💀 ĐỘI HÌNH ĐÃ DIỆT VONG! RƠI VÀO TRẠNG THÁI KẸT ẢI!");
             
-            this.player.gameState = 'stuck';
+            this.playerData.gameState = 'stuck';
             this.stateText.setText("|| ĐANG TREO MÁY ||").setFill('#e74c3c');
             
-            // Hiện nút khiêu chiến lại Boss
             this.bossBtn.setVisible(true);
             this.bossBtnText.setVisible(true);
 
-            // Hồi sinh lại toàn bộ team để treo máy tiếp kiếm tiền
-            this.player.lineup.forEach((h, index) => {
-                h.hp = this.HERO_DB[h.id].baseHp;
-                h.energy = 0;
+            this.playerData.lineup.forEach((hId, index) => {
+                if (!hId) return;
+                let hero = this.playerData.ownedHeroes.find(h => h.id === hId);
+                hero.hp = this.HERO_DB[hero.id].baseHp;
+                hero.energy = 0;
                 let visual = this.heroVisuals[index];
-                visual.hpFill.width = 60;
-                visual.energyFill.width = 0;
+                if (visual) {
+                    visual.hpFill.width = 60;
+                    visual.energyFill.width = 0;
+                }
             });
-            this.player.stageProgress = 0; 
+            this.playerData.stageProgress = 0; 
             this.spawnMonster();
         }
     }
 
-    // Bấm nút đỏ chủ động khiêu chiến lại Boss khi bị kẹt ải
     challengeBoss() {
         this.bossBtn.setVisible(false);
         this.bossBtnText.setVisible(false);
-        this.player.gameState = 'advancing';
+        this.playerData.gameState = 'advancing';
         this.stateText.setText(">> ĐANG LEO ẢI <<").setFill('#2ecc71');
         
-        this.player.stageProgress = 5; // Tiến thẳng vào gặp Boss
+        this.playerData.stageProgress = 5; 
         this.spawnMonster();
     }
 
     // =======================================================
-    // CLICKER HỖ TRỢ BÁN CẦU LỬA
+    // CLICKER HỖ TRỢ BẮN CẦU LỬA
     // =======================================================
     onPlayerClick(pointer) {
-        if (!this.currentMonster || this.currentMonster.hp <= 0) return;
+        if (!this.currentMonster || this.currentMonster.hp <= 0 || this.isPopupOpen) return;
 
-        let targetMonsterId = this.player.stage + "_" + this.player.stageProgress;
-        let clickDmg = 100 * this.player.stage; 
-
+        let clickDmg = 100 * this.playerData.currentStage; 
         let distance = Phaser.Math.Distance.Between(pointer.x, pointer.y, 270, 200);
         let angleRad = Phaser.Math.Angle.Between(pointer.x, pointer.y, 270, 200);
 
-        let fireball;
-        if (this.textures.exists('fireball')) {
-            fireball = this.add.sprite(pointer.x, pointer.y, 'fireball').setDisplaySize(40, 60).setDepth(20);
-            fireball.rotation = angleRad + Math.PI / 2; 
-        } else {
-            fireball = this.add.ellipse(pointer.x, pointer.y, 12, 30, 0xff5722).setStrokeStyle(2, 0xffff00).setDepth(20);
-            fireball.rotation = angleRad + Math.PI / 2;
-        }
+        let fireball = this.add.ellipse(pointer.x, pointer.y, 12, 30, 0xff5722).setStrokeStyle(2, 0xffff00).setDepth(20);
+        fireball.rotation = angleRad + Math.PI / 2;
 
-        let bulletSpeed = 1.8; 
-        let dynamicDuration = distance / bulletSpeed;
+        let dynamicDuration = distance / 1.8;
 
         this.tweens.add({
-            targets: fireball,
-            x: 270,
-            y: 200,
-            duration: dynamicDuration, 
-            ease: 'Linear', 
+            targets: fireball, x: 270, y: 200, duration: dynamicDuration, ease: 'Linear', 
             onComplete: () => {
                 fireball.destroy();
-
-                let currentMonsterId = this.player.stage + "_" + this.player.stageProgress;
-                if (!this.currentMonster || this.currentMonster.hp <= 0 || targetMonsterId !== currentMonsterId) {
-                    return; 
-                }
+                let currentMonsterId = this.playerData.currentStage + "_" + this.playerData.stageProgress;
+                if (!this.currentMonster || this.currentMonster.hp <= 0) return; 
 
                 this.currentMonster.hp -= clickDmg;
                 this.updateMonsterHpBar();
 
                 this.tweens.add({ targets: this.monsterSprite, y: this.monsterSprite.y - 10, yoyo: true, duration: 50 });
 
-                let txt = this.add.text(270 + Phaser.Math.Between(-35, 35), 180, `-${clickDmg}`, { 
-                    font: 'bold 24px Impact', fill: '#e74c3c', stroke: '#fff', strokeThickness: 2 
-                }).setOrigin(0.5).setDepth(50);
-                
-                this.tweens.add({ targets: txt, y: txt.y - 50, alpha: 0, duration: 600, onComplete: () => txt.destroy() });
+                this.showDamageText(270 + Phaser.Math.Between(-35, 35), 180, clickDmg, true);
 
                 this.checkMonsterDeath();
             }
         });
     }
 
-    // =======================================================
-    // TIỆN ÍCH HIỂN THỊ
-    // =======================================================
     updateMonsterHpBar() {
         if (!this.currentMonster) return;
         let hpRatio = Math.max(0, this.currentMonster.hp / this.currentMonster.maxHp);
         this.tweens.add({ targets: this.monsterHpBar, width: 200 * hpRatio, duration: 100 });
-        
-        if (this.monsterHpText) {
-            this.monsterHpText.setText(`${Math.max(0, this.currentMonster.hp)}/${this.currentMonster.maxHp}`);
+        if (this.monsterHpText) this.monsterHpText.setText(`${Math.max(0, this.currentMonster.hp)}/${this.currentMonster.maxHp}`);
+    }
+
+    checkMonsterDeath() {
+        if (this.currentMonster.hp <= 0) {
+            
+            if (this.monsterSprite) this.monsterSprite.setVisible(false);
+            if (this.monsterHpText) this.monsterHpText.setVisible(false);
+
+            if (this.playerData.isBossStage) {
+                this.playerData.currentStage++; 
+                this.playerData.stageProgress = 0;
+                
+                this.playerData.gameState = 'advancing';
+                this.stateText.setText(">> ĐANG LEO ẢI <<").setFill('#2ecc71');
+            } else {
+                this.playerData.stageProgress++;
+            }
+
+            this.playerData.gold += this.playerData.currentStage * 10;
+            this.goldText.setText(`VÀNG: ${this.playerData.gold}`);
+
+            this.playerData.lineup.forEach((heroId, index) => {
+                if (!heroId) return;
+                let heroState = this.playerData.ownedHeroes.find(h => h.id === heroId);
+                if (heroState) {
+                    heroState.hp = this.HERO_DB[heroId].baseHp; 
+                    let visual = this.heroVisuals[index];
+                    if (visual && visual.hpFill) {
+                        this.tweens.add({ targets: visual.hpFill, width: 60, duration: 200 });
+                    }
+                }
+            });
+            
+            this.time.delayedCall(500, () => this.spawnMonster());
         }
     }
 
+   recalculateCombatPower() {
+        let teamAtk = 0;
+        let teamHp = 0;
+
+        // Quét qua 5 vị trí trong Đội hình xuất trận
+        this.playerData.lineup.forEach(heroId => {
+            if (!heroId) return;
+
+            let heroState = this.playerData.ownedHeroes.find(h => h.id === heroId);
+            let heroDb = this.HERO_DB[heroId];
+
+            if (heroState) {
+                // Sức mạnh gốc của tướng theo Level
+                let heroAtk = heroDb.baseAtk * heroState.level;
+                let heroHp = heroDb.baseHp * heroState.level;
+
+                // Cộng dồn chỉ số từ 4 món trang bị cố định của con Tướng đó!
+                if (heroState.equipment) {
+                    for (let slot in heroState.equipment) {
+                        let gear = heroState.equipment[slot];
+                        if (slot === 'weapon') heroAtk += gear.atk;
+                        if (slot === 'helmet' || slot === 'boots') heroHp += gear.hp;
+                    }
+                }
+
+                teamAtk += heroAtk;
+                teamHp += heroHp;
+            }
+        });
+
+        // Công thức quy đổi lực chiến
+        this.playerData.combatPower = Math.floor(teamAtk * 5 + teamHp * 1);
+        if (this.cpText) {
+            this.cpText.setText(`LỰC CHIẾN: ${this.playerData.combatPower}`);
+        }
+    }
+
+    // =======================================================
+    // GIAI ĐOẠN 4: UI MỞ RƯƠNG GACHA
+    // =======================================================
+    createChestPanel() {
+        this.chestTexts = {};
+        let startX = 80;
+        
+        ['bronze', 'silver', 'gold', 'platinum'].forEach((type, index) => {
+            let cx = startX + (index * 125);
+            let cy = 740;
+            
+            if (this.textures.exists(`chest_${type}`)) {
+                this.add.sprite(cx, cy, `chest_${type}`).setDisplaySize(64, 64);
+            } else {
+                this.add.rectangle(cx, cy, 60, 60, 0x555555); 
+            }
+            
+            this.add.text(cx, cy - 45, this.CHEST_DB[type].name, { font: 'bold 12px Arial', fill: this.CHEST_DB[type].color }).setOrigin(0.5);
+            this.chestTexts[type] = this.add.text(cx, cy + 40, `SL: ${this.playerData.chests[type]}`, { font: 'bold 16px Arial', fill: '#fff' }).setOrigin(0.5);
+
+            let btnOpen1 = this.add.rectangle(cx, cy + 80, 80, 30, 0x2ecc71).setInteractive({ useHandCursor: true });
+            this.add.text(cx, cy + 80, 'Mở 1', { font: 'bold 14px Arial', fill: '#fff' }).setOrigin(0.5);
+            btnOpen1.on('pointerdown', () => this.openChests(type, 1));
+
+            let btnOpen10 = this.add.rectangle(cx, cy + 120, 80, 30, 0xe74c3c).setInteractive({ useHandCursor: true });
+            this.add.text(cx, cy + 120, 'Mở Nhiều', { font: 'bold 14px Arial', fill: '#fff' }).setOrigin(0.5);
+            btnOpen10.on('pointerdown', () => {
+                let amountToOpen = Math.min(10, this.playerData.chests[type]); 
+                if (amountToOpen > 0) this.openChests(type, amountToOpen);
+            });
+        });
+    }
+
+    openChests(type, amount) {
+        if (this.isPopupOpen || this.playerData.chests[type] < amount) return;
+
+        this.playerData.chests[type] -= amount;
+        this.chestTexts[type].setText(`SL: ${this.playerData.chests[type]}`);
+        
+        let rates = this.CHEST_DB[type].rates;
+        let pointsGained = this.CHEST_DB[type].points * amount;
+        
+        this.playerData.chestPoints += pointsGained;
+        this.chestPointText.setText(`ĐIỂM RƯƠNG: ${this.playerData.chestPoints} 🏆`);
+
+        let lootSummary = { gold: 0, heroes: {} };
+
+        for (let i = 0; i < amount; i++) {
+            let rand = Math.random();
+            let selectedRarity = null;
+
+            if (rand <= rates.red) selectedRarity = 'red';
+            else if (rand <= rates.red + rates.epic) selectedRarity = 'epic';
+
+            if (selectedRarity) {
+                let pool = this.heroPool[selectedRarity];
+                let wonHeroId = pool[Math.floor(Math.random() * pool.length)];
+                
+                if (!lootSummary.heroes[wonHeroId]) lootSummary.heroes[wonHeroId] = 0;
+                lootSummary.heroes[wonHeroId] += 10;
+            } else {
+                lootSummary.gold += Phaser.Math.Between(100, 300);
+            }
+        }
+
+        for (let heroId in lootSummary.heroes) {
+            let shardsGained = lootSummary.heroes[heroId];
+            let existingHero = this.playerData.ownedHeroes.find(h => h.id === heroId);
+            
+            if (existingHero) {
+                existingHero.shards += shardsGained;
+            } else {
+                let dbInfo = this.HERO_DB[heroId];
+                this.playerData.ownedHeroes.push({
+                    id: heroId, level: 1, energy: 0, hp: dbInfo.baseHp, maxHp: dbInfo.baseHp, shards: shardsGained - 10 
+                });
+            }
+        }
+
+        this.playerData.gold += lootSummary.gold;
+        this.goldText.setText(`VÀNG: ${this.playerData.gold} 💰`);
+
+        this.showLootPopup(amount, type, pointsGained, lootSummary);
+    }
+
+    showLootPopup(amount, type, pointsGained, lootSummary) {
+        this.isPopupOpen = true; 
+        let popup = this.add.container(0, 0).setDepth(500);
+
+        let bgMask = this.add.rectangle(270, 480, 540, 960, 0x000000, 0.85).setInteractive();
+        let board = this.add.rectangle(270, 480, 480, 500, 0x111111).setStrokeStyle(4, 0xf1c40f);
+        let title = this.add.text(270, 260, `MỞ ${amount} ${this.CHEST_DB[type].name.toUpperCase()}`, { font: 'bold 28px Arial', fill: '#f1c40f' }).setOrigin(0.5);
+        let ptsText = this.add.text(270, 300, `+${pointsGained} Điểm Sự Kiện`, { font: 'bold 18px Arial', fill: '#2ecc71' }).setOrigin(0.5);
+        
+        popup.add([bgMask, board, title, ptsText]);
+
+        let startY = 350;
+        
+        if (lootSummary.gold > 0) {
+            popup.add(this.add.text(270, startY, `Nhận được: ${lootSummary.gold} Vàng 💰`, { font: '20px Arial', fill: '#fff' }).setOrigin(0.5));
+            startY += 40;
+        }
+
+        let row = 0; let col = 0;
+        for (let heroId in lootSummary.heroes) {
+            let heroInfo = this.HERO_DB[heroId];
+            let shards = lootSummary.heroes[heroId];
+            let color = heroInfo.rarity === 'red' ? '#ff3333' : '#9c27b0';
+            
+            let hText = this.add.text(120 + (col * 300), startY + (row * 30), `${heroInfo.name} x${shards} Mảnh`, { font: 'bold 18px Arial', fill: color }).setOrigin(0.5);
+            popup.add(hText);
+
+            row++;
+            if (row > 4) { row = 0; col++; } 
+        }
+
+        if (Object.keys(lootSummary.heroes).length === 0) {
+            popup.add(this.add.text(270, startY + 50, `(Xui quá! Toàn rác, không rớt Tướng nào)`, { font: 'italic 16px Arial', fill: '#888' }).setOrigin(0.5));
+        }
+
+        let closeBtn = this.add.rectangle(270, 680, 150, 45, 0xe74c3c).setInteractive({ useHandCursor: true });
+        let closeText = this.add.text(270, 680, 'XÁC NHẬN', { font: 'bold 18px Arial', fill: '#fff' }).setOrigin(0.5);
+        
+        closeBtn.on('pointerdown', () => {
+            this.isPopupOpen = false; 
+            popup.destroy();
+        });
+        
+        popup.add([closeBtn, closeText]);
+    }
+
+    // =======================================================
+    // TIỆN ÍCH HIỂN THỊ
+    // =======================================================
     showDamageText(x, y, dmg, isClick = false, customColor = null) {
         let color = customColor ? customColor : (isClick ? '#f1c40f' : '#e74c3c'); 
         let txt = this.add.text(x, y, `-${dmg}`, { font: 'bold 26px Impact', fill: color, stroke: '#000', strokeThickness: 4 }).setOrigin(0.5).setDepth(50);
@@ -517,31 +776,417 @@ class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: txt, y: y - 80, alpha: 0, duration: 1200, onComplete: () => txt.destroy() });
     }
 
-    checkMonsterDeath() {
-        if (this.currentMonster.hp <= 0) {
-            if (this.monsterSprite) this.monsterSprite.setVisible(false);
-            if (this.monsterHpText) this.monsterHpText.setVisible(false);
+    saveGame() {
+        let saveData = JSON.stringify(this.playerData);
+        localStorage.setItem('saltedHeroesSave', saveData);
+        console.log("💾 [HỆ THỐNG]: Đã Auto-save tiến trình game.");
+    }
 
-            if (this.player.isBossStage) {
-                // Thắng Boss -> Lên Ải
-                this.player.stage++;
-                this.player.stageProgress = 0;
+    // =======================================================
+    // 8. POPUP QUẢN LÝ TƯỚNG LĨNH & NÂNG CẤP NHANH (REBIRTH)
+    // =======================================================
+   // =======================================================
+    // 8. HỆ THỐNG POPUP ĐỘC LẬP (MENU CHỨC NĂNG 2.0)
+    // =======================================================
+
+    // --- POPUP 1: QUẢN LÝ TƯỚNG LĨNH (MẶC ĐỒ, LÊN CẤP, TÁI SINH) ---
+    showHeroManagerPopup() {
+        if (this.isPopupOpen) return;
+        this.isPopupOpen = true;
+
+        let popup = this.add.container(0, 0).setDepth(600);
+        let bgMask = this.add.rectangle(270, 480, 540, 960, 0x000000, 0.85).setInteractive();
+        let board = this.add.rectangle(270, 480, 500, 650, 0x2c3e50).setStrokeStyle(4, 0x1abc9c);
+        popup.add([bgMask, board]);
+
+        let selectedHero = this.playerData.ownedHeroes[0];
+
+        let listContainer = this.add.container(0, 0);
+        popup.add(listContainer);
+
+        const drawHeroList = () => {
+            listContainer.removeAll(true);
+            this.playerData.ownedHeroes.forEach((hero, index) => {
+                let dbInfo = this.HERO_DB[hero.id];
+                let isSelected = hero.id === selectedHero.id;
+                
+                let btn = this.add.rectangle(85, 200 + (index * 75), 90, 55, isSelected ? 0x1abc9c : 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(2, 0xffffff);
+                let nameTxt = this.add.text(85, 200 + (index * 75), dbInfo.name, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5);
+                
+                btn.on('pointerdown', () => {
+                    selectedHero = hero;
+                    drawHeroList();
+                    drawCenterHeroInfo();
+                });
+                listContainer.add([btn, nameTxt]);
+            });
+        };
+
+        let infoContainer = this.add.container(0, 0);
+        popup.add(infoContainer);
+
+        const drawCenterHeroInfo = () => {
+            infoContainer.removeAll(true);
+            let dbInfo = this.HERO_DB[selectedHero.id];
+
+            let portrait = this.add.sprite(220, 320, selectedHero.id).setDisplaySize(120, 120);
+            let nameTxt = this.add.text(220, 400, `${dbInfo.name}\nLevel: ${selectedHero.level}`, { font: 'bold 18px Arial', fill: '#f1c40f', align: 'center' }).setOrigin(0.5);
+            infoContainer.add([portrait, nameTxt]);
+
+            let gearSlots = ['weapon', 'helmet', 'armor', 'boots'];
+            let gearNames = { weapon: 'VŨ KHÍ ⚔️', helmet: 'MŨ 👑', armor: 'GIÁP 🛡️', boots: 'GIÀY 🥾' };
+            
+            gearSlots.forEach((slot, index) => {
+                let py = 210 + (index * 85);
+                let gear = selectedHero.equipment[slot];
+
+                let gearBox = this.add.rectangle(390, py, 140, 70, 0x34495e).setStrokeStyle(2, 0xffeb3b);
+                let gearLabel = this.add.text(390, py - 20, gearNames[slot], { font: 'bold 11px Arial', fill: '#bdc3c7' }).setOrigin(0.5);
+                let gearLevel = this.add.text(390, py, `Lv.${gear.level}`, { font: 'bold 14px Arial', fill: '#fff' }).setOrigin(0.5);
+                
+                let statName = slot === 'weapon' ? 'Công' : (slot === 'armor' ? 'Thủ' : 'Máu');
+                let statVal = slot === 'weapon' ? gear.atk : (slot === 'armor' ? gear.def : gear.hp);
+                let gearStat = this.add.text(390, py + 18, `${statName}: +${statVal}`, { font: '11px Arial', fill: '#2ecc71' }).setOrigin(0.5);
+
+                infoContainer.add([gearBox, gearLabel, gearLevel, gearStat]);
+            });
+
+            // NÚT NÂNG CẤP NHANH ĐỒ
+            let upgradeBtn = this.add.rectangle(230, 510, 180, 45, 0x4caf50).setInteractive({ useHandCursor: true });
+            let upgradeText = this.add.text(230, 510, 'NÂNG NHANH ĐỒ', { font: 'bold 16px Arial', fill: '#fff' }).setOrigin(0.5);
+            upgradeBtn.on('pointerdown', () => {
+                this.upgradeHeroGearOneClick(selectedHero);
+                drawCenterHeroInfo();
+            });
+
+            // NÚT LÊN CẤP TƯỚNG
+            let lvlUpBtn = this.add.rectangle(230, 570, 180, 45, 0xf1c40f).setInteractive({ useHandCursor: true });
+            let lvlUpText = this.add.text(230, 570, `LÊN CẤP: ${selectedHero.level * 150} 💰`, { font: 'bold 14px Arial', fill: '#111' }).setOrigin(0.5);
+            lvlUpBtn.on('pointerdown', () => {
+                let cost = selectedHero.level * 150;
+                if (this.playerData.gold >= cost) {
+                    this.playerData.gold -= cost;
+                    selectedHero.level++;
+                    selectedHero.goldSpent += cost;
+                    this.goldText.setText(`Vàng: ${this.playerData.gold}`);
+                    this.recalculateCombatPower();
+                    this.saveGame();
+                    drawCenterHeroInfo();
+                } else {
+                    this.showFloatingSkillText(230, 500, "THIẾU VÀNG!", "#ff0000");
+                }
+            });
+
+            // NÚT TÁI SINH HOÀN VÀNG
+            let rebirthBtn = this.add.rectangle(230, 630, 180, 45, 0x9b59b6).setInteractive({ useHandCursor: true });
+            let rebirthText = this.add.text(230, 630, '♻️ TÁI SINH TƯỚNG', { font: 'bold 16px Arial', fill: '#fff' }).setOrigin(0.5);
+            rebirthBtn.on('pointerdown', () => {
+                this.rebirthHero(selectedHero);
+                drawCenterHeroInfo();
+                drawHeroList();
+            });
+
+            infoContainer.add([upgradeBtn, upgradeText, rebirthBtn, rebirthText, lvlUpBtn, lvlUpText]);
+        };
+
+        drawHeroList();
+        drawCenterHeroInfo();
+
+        let closeBtn = this.add.rectangle(270, 750, 150, 45, 0xe74c3c).setInteractive({ useHandCursor: true });
+        let closeText = this.add.text(270, 750, 'XÁC NHẬN', { font: 'bold 18px Arial', fill: '#fff' }).setOrigin(0.5);
+        closeBtn.on('pointerdown', () => {
+            this.isPopupOpen = false;
+            this.recalculateCombatPower();
+            popup.destroy();
+        });
+        popup.add([closeBtn, closeText]);
+    }
+
+    upgradeHeroGearOneClick(hero) {
+        let gearSlots = ['weapon', 'helmet', 'armor', 'boots'];
+        let updated = false;
+
+        for (let i = 0; i < 50; i++) {
+            let lowestGear = gearSlots.reduce((prev, curr) => {
+                return (hero.equipment[curr].level < hero.equipment[prev].level) ? curr : prev;
+            });
+
+            let gear = hero.equipment[lowestGear];
+            let cost = gear.level * 50;
+
+            if (gear.level < hero.level && this.playerData.gold >= cost) {
+                this.playerData.gold -= cost;
+                hero.goldSpent += cost;
+                gear.level++;
+                
+                if (lowestGear === 'weapon') gear.atk += 15;
+                if (lowestGear === 'helmet') gear.hp += 60;
+                if (lowestGear === 'armor') gear.def += 5;
+                if (lowestGear === 'boots') gear.hp += 40;
+
+                updated = true;
             } else {
-                this.player.stageProgress++;
+                break;
             }
+        }
 
-            this.player.gold += this.player.stage * 10;
-            this.goldText.setText(`Vàng: ${this.player.gold}`);
-
-            this.time.delayedCall(500, () => this.spawnMonster());
+        if (updated) {
+            this.goldText.setText(`Vàng: ${this.playerData.gold}`);
+            this.recalculateCombatPower();
+            this.saveGame();
         }
     }
 
-    createMenuButton(x, y, text) {
-        let btn = this.add.rectangle(x, y, 200, 60, 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(2, 0x2c3e50);
-        this.add.text(x, y, text, { font: 'bold 20px Arial', fill: '#ecf0f1' }).setOrigin(0.5);
-        btn.on('pointerdown', () => {
-            this.tweens.add({ targets: btn, scale: 0.9, yoyo: true, duration: 50 });
+    rebirthHero(hero) {
+        if (hero.level <= 1 && hero.equipment.weapon.level <= 1) return;
+
+        this.playerData.gold += hero.goldSpent;
+        hero.goldSpent = 0;
+        hero.level = 1;
+        hero.energy = 0;
+
+        let gearSlots = ['weapon', 'helmet', 'armor', 'boots'];
+        gearSlots.forEach(slot => {
+            hero.equipment[slot].level = 1;
+            if (slot === 'weapon') hero.equipment[slot].atk = 15;
+            if (slot === 'helmet') hero.equipment[slot].hp = 50;
+            if (slot === 'armor') hero.equipment[slot].def = 5;
+            if (slot === 'boots') hero.equipment[slot].hp = 30;
         });
+
+        this.goldText.setText(`Vàng: ${this.playerData.gold}`);
+        this.recalculateCombatPower();
+        this.saveGame();
+    }
+
+    // --- POPUP 2: MỞ RƯƠNG GACHA KIỂU MỚI (CHỈ HIỆN KHI BẤM NÚT) ---
+    showChestPopup() {
+        if (this.isPopupOpen) return;
+        this.isPopupOpen = true;
+
+        let popup = this.add.container(0, 0).setDepth(600);
+        let bgMask = this.add.rectangle(270, 480, 540, 960, 0x000000, 0.85).setInteractive();
+        let board = this.add.rectangle(270, 480, 500, 600, 0x1a1c1a).setStrokeStyle(4, 0x2196f3);
+        popup.add([bgMask, board]);
+
+        let title = this.add.text(270, 220, "HÒM RƯƠNG PHONG PHÚ", { font: 'bold 24px Arial', fill: '#2196f3' }).setOrigin(0.5);
+        popup.add(title);
+
+        this.chestTexts = {};
+        let startX = 135;
+        let startY = 320;
+
+        ['bronze', 'silver', 'gold', 'platinum'].forEach((type, index) => {
+            let col = index % 2;
+            let row = Math.floor(index / 2);
+            
+            let cx = startX + (col * 270);
+            let cy = startY + (row * 180);
+
+            let chestSprite = this.add.sprite(cx, cy, `chest_${type}`).setDisplaySize(80, 80);
+            let label = this.add.text(cx, cy - 60, this.CHEST_DB[type].name, { font: 'bold 14px Arial', fill: this.CHEST_DB[type].color }).setOrigin(0.5);
+            this.chestTexts[type] = this.add.text(cx, cy + 50, `SL: ${this.playerData.chests[type]}`, { font: 'bold 14px Arial', fill: '#fff' }).setOrigin(0.5);
+
+            let btnOpen1 = this.add.rectangle(cx - 50, cy + 85, 80, 30, 0x2ecc71).setInteractive({ useHandCursor: true });
+            let t1 = this.add.text(cx - 50, cy + 85, 'Mở 1', { font: 'bold 12px Arial', fill: '#fff' }).setOrigin(0.5);
+            btnOpen1.on('pointerdown', () => {
+                this.openChests(type, 1);
+                this.chestTexts[type].setText(`SL: ${this.playerData.chests[type]}`);
+            });
+
+            let btnOpen10 = this.add.rectangle(cx + 50, cy + 85, 80, 30, 0xe74c3c).setInteractive({ useHandCursor: true });
+            let t10 = this.add.text(cx + 50, cy + 85, 'Mở 10', { font: 'bold 12px Arial', fill: '#fff' }).setOrigin(0.5);
+            btnOpen10.on('pointerdown', () => {
+                let amt = Math.min(10, this.playerData.chests[type]);
+                if (amt > 0) {
+                    this.openChests(type, amt);
+                    this.chestTexts[type].setText(`SL: ${this.playerData.chests[type]}`);
+                }
+            });
+
+            popup.add([chestSprite, label, this.chestTexts[type], btnOpen1, t1, btnOpen10, t10]);
+        });
+
+        let closeBtn = this.add.rectangle(270, 740, 150, 45, 0xe74c3c).setInteractive({ useHandCursor: true });
+        let closeText = this.add.text(270, 740, 'XÁC NHẬN', { font: 'bold 18px Arial', fill: '#fff' }).setOrigin(0.5);
+        closeBtn.on('pointerdown', () => {
+            this.isPopupOpen = false;
+            popup.destroy();
+        });
+        popup.add([closeBtn, closeText]);
+    }
+
+    // --- POPUP 3: CỬA HÀNG TIỆM TẠP HÓA ---
+    showShopPopup() {
+        if (this.isPopupOpen) return;
+        this.isPopupOpen = true;
+
+        let popup = this.add.container(0, 0).setDepth(600);
+        let bgMask = this.add.rectangle(270, 480, 540, 960, 0x000000, 0.85).setInteractive();
+        let board = this.add.rectangle(270, 480, 500, 600, 0x1a1c1a).setStrokeStyle(4, 0xf1c40f);
+        popup.add([bgMask, board]);
+
+        let title = this.add.text(270, 220, "TIỆM TẠP HÓA CÁ MUỐI", { font: 'bold 24px Arial', fill: '#f1c40f' }).setOrigin(0.5);
+        popup.add(title);
+
+        const shopItems = [
+            { type: 'chest', id: 'bronze', name: 'Rương Đồng', cost: 200, img: 'chest_bronze' },
+            { type: 'chest', id: 'silver', name: 'Rương Bạc', cost: 800, img: 'chest_silver' },
+            { type: 'chest', id: 'gold', name: 'Rương Vàng', cost: 3000, img: 'chest_gold' },
+            { type: 'stone', id: 'advance', name: '10x Đá Đột Phá', cost: 1000, img: 'particle' } 
+        ];
+
+        shopItems.forEach((item, index) => {
+            let py = 280 + (index * 110);
+            let card = this.add.rectangle(270, py, 420, 90, 0x34495e).setStrokeStyle(2, 0xffffff);
+            
+            let iconImg;
+            if (this.textures.exists(item.img)) {
+                iconImg = this.add.image(110, py, item.img).setDisplaySize(60, 60);
+            } else {
+                iconImg = this.add.rectangle(110, py, 50, 50, 0x222222);
+            }
+
+            let nameTxt = this.add.text(170, py - 15, item.name, { font: 'bold 16px Arial', fill: '#fff' });
+            let costTxt = this.add.text(170, py + 15, `Giá: ${item.cost} 💰`, { font: '14px Arial', fill: '#f1c40f' });
+
+            let buyBtn = this.add.rectangle(400, py, 100, 40, 0xe67e22).setInteractive({ useHandCursor: true });
+            let buyTxt = this.add.text(400, py, 'MUA', { font: 'bold 16px Arial', fill: '#fff' }).setOrigin(0.5);
+
+            buyBtn.on('pointerdown', () => {
+                if (this.playerData.gold >= item.cost) {
+                    this.playerData.gold -= item.cost;
+                    this.goldText.setText(`Vàng: ${this.playerData.gold}`);
+
+                    if (item.type === 'chest') {
+                        this.playerData.chests[item.id]++;
+                    } else {
+                        this.playerData.advanceStones += 10;
+                        this.chestPointText.setText(`Đá Đột Phá: ${this.playerData.advanceStones} 💎`);
+                    }
+
+                    this.saveGame();
+                    this.showFloatingSkillText(270, py, "MUA THÀNH CÔNG! 🎉", "#2ecc71");
+                } else {
+                    this.showFloatingSkillText(270, py, "THIẾU VÀNG! ❌", "#ff3333");
+                }
+            });
+
+            popup.add([card, iconImg, nameTxt, costTxt, buyBtn, buyTxt]);
+        });
+
+        let closeBtn = this.add.rectangle(270, 740, 150, 45, 0xe74c3c).setInteractive({ useHandCursor: true });
+        let closeText = this.add.text(270, 740, 'HỒI CUNG', { font: 'bold 18px Arial', fill: '#fff' }).setOrigin(0.5);
+        closeBtn.on('pointerdown', () => {
+            this.isPopupOpen = false;
+            popup.destroy();
+        });
+        popup.add([closeBtn, closeText]);
+    }
+
+    // --- POPUP 4: TRẬN PHÁP ĐỘI HÌNH (CẤM TRÙNG LẶP) ---
+    showLineupPopup() {
+        if (this.isPopupOpen) return;
+        this.isPopupOpen = true;
+
+        let popup = this.add.container(0, 0).setDepth(600);
+        let bgMask = this.add.rectangle(270, 480, 540, 960, 0x000000, 0.85).setInteractive();
+        let board = this.add.rectangle(270, 480, 500, 650, 0x1a1c1a).setStrokeStyle(4, 0x2ecc71);
+        popup.add([bgMask, board]);
+
+        let title = this.add.text(270, 210, "ĐỘI HÌNH XUẤT TRẬN", { font: 'bold 24px Arial', fill: '#2ecc71' }).setOrigin(0.5);
+        popup.add(title);
+
+        let selectedSlotIndex = null; 
+
+        let slotsContainer = this.add.container(0, 0);
+        popup.add(slotsContainer);
+
+        const drawSlotList = () => {
+            slotsContainer.removeAll(true);
+            const positions = [
+                { x: 180, y: 300, name: "Tiền Tuyến 1" }, 
+                { x: 360, y: 300, name: "Tiền Tuyến 2" }, 
+                { x: 100, y: 400, name: "Hậu Phương 3" }, 
+                { x: 270, y: 400, name: "Hậu Phương 4" }, 
+                { x: 450, y: 400, name: "Hậu Phương 5" }
+            ];
+
+            this.playerData.lineup.forEach((heroId, index) => {
+                let pos = positions[index];
+                let isSelected = selectedSlotIndex === index;
+                let bgBox = this.add.rectangle(pos.x, pos.y, 80, 80, isSelected ? 0x2ecc71 : 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(2, 0xffffff);
+                
+                let labelTxt = "";
+                if (heroId) {
+                    labelTxt = this.HERO_DB[heroId].name;
+                    if (this.textures.exists(heroId)) {
+                        let img = this.add.image(pos.x, pos.y, heroId).setDisplaySize(60, 60);
+                        slotsContainer.add(img);
+                    }
+                } else {
+                    labelTxt = "Trống";
+                }
+
+                let txt = this.add.text(pos.x, pos.y + 50, labelTxt, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5);
+                
+                bgBox.on('pointerdown', () => {
+                    selectedSlotIndex = index;
+                    drawSlotList();
+                    drawAvailableHeroes();
+                });
+
+                slotsContainer.add([bgBox, txt]);
+            });
+        };
+
+        let listContainer = this.add.container(0, 0);
+        popup.add(listContainer);
+
+        const drawAvailableHeroes = () => {
+            listContainer.removeAll(true);
+            if (selectedSlotIndex === null) {
+                listContainer.add(this.add.text(270, 560, "(Hãy chọn 1 Slot trận pháp ở trên)", { font: 'italic 16px Arial', fill: '#888' }).setOrigin(0.5));
+                return;
+            }
+
+            this.playerData.ownedHeroes.forEach((hero, index) => {
+                let dbInfo = this.HERO_DB[hero.id];
+                let px = 85 + (index * 100);
+                let py = 560;
+
+                let btn = this.add.rectangle(px, py, 80, 60, 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(1, 0xffffff);
+                this.add.text(px, py, dbInfo.name, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5);
+
+                btn.on('pointerdown', () => {
+                    let alreadyInLineupIndex = this.playerData.lineup.indexOf(hero.id);
+                    if (alreadyInLineupIndex !== -1) {
+                        this.playerData.lineup[alreadyInLineupIndex] = this.playerData.lineup[selectedSlotIndex];
+                    }
+                    this.playerData.lineup[selectedSlotIndex] = hero.id;
+
+                    this.recalculateCombatPower();
+                    this.saveGame();
+                    
+                    selectedSlotIndex = null; 
+                    drawSlotList();
+                    drawAvailableHeroes();
+                });
+
+                listContainer.add([btn]);
+            });
+        };
+
+        drawSlotList();
+        drawAvailableHeroes();
+
+        let closeBtn = this.add.rectangle(270, 740, 150, 45, 0xe74c3c).setInteractive({ useHandCursor: true });
+        let closeText = this.add.text(270, 740, 'XÁC NHẬN', { font: 'bold 18px Arial', fill: '#fff' }).setOrigin(0.5);
+        closeBtn.on('pointerdown', () => {
+            this.isPopupOpen = false;
+            this.renderLineupUI(); // Vẽ lại đội hình ngoài màn hình chính!
+            popup.destroy();
+        });
+        popup.add([closeBtn, closeText]);
     }
 }

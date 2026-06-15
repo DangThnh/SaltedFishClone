@@ -6,6 +6,11 @@ class BootScene extends Phaser.Scene {
         this.load.image('bg', 'bg.PNG');
         this.load.image('mob_1', 'mob_1.png');
         this.load.image('fireball', 'fireball.png');
+
+        this.load.image('chest_bronze', 'chest_bronze.png');
+        this.load.image('chest_silver', 'chest_silver.png');
+        this.load.image('chest_gold', 'chest_gold.png');
+        this.load.image('chest_platinum', 'chest_platinum.png');
         
         // Tải nhanh 12 Tướng
         for (let i = 1; i <= 12; i++) {

@@ -3,7 +3,7 @@ class GameScene extends Phaser.Scene {
         super('GameScene');
     }
 
-    create() {
+   create() {
         if (this.textures.exists('bg')) {
             this.add.image(270, 480, 'bg').setDisplaySize(540, 960).setDepth(0);
         } else {
@@ -29,7 +29,7 @@ class GameScene extends Phaser.Scene {
         };
 
         // =======================================================
-        // 2. HỆ THỐNG LOAD GAME (AN TOÀN TUYỆT ĐỐI)
+        // 2. HỆ THỐNG LOAD GAME
         // =======================================================
         let savedData = localStorage.getItem('saltedHeroesSave');
 
@@ -42,7 +42,6 @@ class GameScene extends Phaser.Scene {
             chestPoints: 0,
             chests: { bronze: 20, silver: 5, gold: 2, platinum: 1 },
             advanceStones: 50, 
-            // DANH SÁCH TƯỚNG SỞ HỮU (Mỗi tướng sở hữu riêng 4 món đồ hàn chết!)
             ownedHeroes: [
                 { 
                     id: "hero_2", name: "Trương Phi", level: 1, energy: 0, shards: 15, goldSpent: 0,
@@ -90,7 +89,6 @@ class GameScene extends Phaser.Scene {
                     }
                 }
             ],
-            
             lineup: ["hero_2", "hero_5", "hero_3", "hero_7", "hero_10"]
         };
 
@@ -108,11 +106,8 @@ class GameScene extends Phaser.Scene {
             this.playerData = defaultPlayerState;
         }
 
-         // =======================================================
-        // --- THÊM ĐOẠN CODE "VÁ DATA" SIÊU CẤP CHỐNG SẬP GAME Ở ĐÂY ---
-        // =======================================================
+        // Vá dữ liệu
         this.playerData.ownedHeroes.forEach(hero => {
-            // Nếu phát hiện tướng từ bản save cũ thiếu hòm đồ hàn chết, tự động vá đồ cấp 1 vào
             if (!hero.equipment) {
                 hero.equipment = {
                     weapon: { name: "Binh Khí Thô 🪓", level: 1, rarity: "common", atk: 15 },
@@ -121,20 +116,21 @@ class GameScene extends Phaser.Scene {
                     boots:  { name: "Giày Thô 🥾", level: 1, rarity: "common", hp: 30 }
                 };
             }
-            // Vá thêm các thuộc tính shards và goldSpent nếu bản save cũ thiếu
             if (hero.shards === undefined) hero.shards = 0;
             if (hero.goldSpent === undefined) hero.goldSpent = 0;
         });
-        // =======================================================
 
-        // =======================================================
-        // 2. DICTIONARY & CONFIG
-        // =======================================================
+        // Set maxHp ban đầu nếu chưa có để tránh lỗi hiển thị thanh máu
+        this.playerData.ownedHeroes.forEach(hero => {
+            let db = this.HERO_DB[hero.id];
+            if (db) {
+                hero.maxHp = db.baseHp * hero.level;
+                if (hero.hp === undefined) hero.hp = hero.maxHp;
+            }
+        });
+
         this.equipmentTypes = ['weapon', 'hat', 'clothes', 'belt', 'shoes', 'ring', 'bracelet', 'necklace', 'jade', 'amulet', 'mirror', 'seal'];
 
-        // =======================================================
-        // 3. TỪ ĐIỂN RƯƠNG GACHA (CHEST CONFIG)
-        // =======================================================
         this.CHEST_DB = {
             bronze:   { name: "Rương Đồng",      color: '#cd7f32', points: 1,  rates: { epic: 0.05, red: 0.01 } },
             silver:   { name: "Rương Bạc",       color: '#c0c0c0', points: 5,  rates: { epic: 0.15, red: 0.05 } },
@@ -142,7 +138,6 @@ class GameScene extends Phaser.Scene {
             platinum: { name: "Bạch Kim",        color: '#e5e4e2', points: 50, rates: { epic: 0.70, red: 0.30 } } 
         };
         
-        // Nhóm Tướng Đỏ / Tím để Random dễ dàng
         this.heroPool = { epic: [], red: [] };
         for (let key in this.HERO_DB) {
             let hero = this.HERO_DB[key];
@@ -152,15 +147,14 @@ class GameScene extends Phaser.Scene {
 
         this.simaYiBuffCount = 0;
         this.isPopupOpen = false;
+        this.heroVisuals = []; // Khởi tạo mảng trống trước khi vẽ bất kỳ thứ gì
 
         // =======================================================
-        // 4. KHỞI TẠO ĐỒ HỌA VÀ UI
+        // SẮP XẾP LUỒNG DỰNG ĐỒ HỌA TUẦN TỰ TRÁNH LỖI UNDEFINED
         // =======================================================
-        this.createUI();
-        this.spawnMonster();
-
-        this.heroVisuals = []; 
-        this.renderLineupUI();
+        this.createUI();          // 1. Tạo giao diện và các biến chữ (stageText, stateText...)
+        this.spawnMonster();      // 2. Tạo quái vật (Hàm này an tâm sử dụng stageText vì đã được tạo ở bước 1)
+        this.renderLineupUI();    // 3. Vẽ đội hình tướng
 
         // BỘ ĐẾM AUTO BATTLE
         this.battleTimer = this.time.addEvent({
@@ -188,6 +182,7 @@ class GameScene extends Phaser.Scene {
     // UI CỐT LÕI
     // =======================================================
     createUI() {
+        // Tạo biến chữ hiển thị Ải trước tiên
         this.stageText = this.add.text(270, 40, `ẢI ${this.playerData.currentStage} - Lính (${this.playerData.stageProgress}/5)`, { 
             font: 'bold 24px Arial', fill: '#fff', stroke: '#000', strokeThickness: 4 
         }).setOrigin(0.5);
@@ -201,16 +196,11 @@ class GameScene extends Phaser.Scene {
         this.bossBtnText = this.add.text(270, 150, 'KHIÊU CHIẾN BOSS', { font: 'bold 14px Arial', fill: '#ffffff' }).setOrigin(0.5).setDepth(11).setVisible(false);
         this.bossBtn.on('pointerdown', () => this.challengeBoss());
 
-        this.spawnMonster();
-
-        this.heroVisuals = []; 
-        this.renderLineupUI();
-
         // VÙNG CLICKER (BẤM ĐỂ ĐÁNH QUÁI)
         this.clickArea = this.add.rectangle(270, 250, 540, 300, 0x000000, 0.01).setInteractive({ useHandCursor: true });
         this.clickArea.on('pointerdown', this.onPlayerClick, this);
 
-        // --- KHU VỰC DƯỚI: MENU CHỨC NĂNG CHUẨN 2.0 ---
+        // --- KHU VỰC DƯỚI: MENU CHỨC NĂNG ---
         let bottomPanel = this.add.rectangle(270, 800, 540, 320, 0x111111, 0.9).setStrokeStyle(4, 0x34495e);
         this.goldText = this.add.text(40, 660, `Vàng: ${this.playerData.gold}`, { font: 'bold 18px Arial', fill: '#f1c40f' });
         this.chestPointText = this.add.text(280, 660, `Đá Đột Phá: ${this.playerData.advanceStones || 0} 💎`, { font: 'bold 18px Arial', fill: '#3498db' });
@@ -220,8 +210,6 @@ class GameScene extends Phaser.Scene {
         this.createMenuButton(405, 750, "MỞ RƯƠNG", () => this.showChestPopup());
         this.createMenuButton(135, 850, "TƯỚNG LĨNH", () => this.showHeroManagerPopup());
         this.createMenuButton(405, 850, "CỬA HÀNG", () => this.showShopPopup());
-
-        
     }
 
    createMenuButton(x, y, text, callback = null) {
@@ -235,6 +223,18 @@ class GameScene extends Phaser.Scene {
     }
 
     renderLineupUI() {
+        if (this.heroVisuals && this.heroVisuals.length > 0) {
+            this.heroVisuals.forEach(v => {
+                if (v.sprite) v.sprite.destroy();
+                if (v.nameText) v.nameText.destroy();
+                if (v.hpBg) v.hpBg.destroy();
+                if (v.hpFill) v.hpFill.destroy();
+                if (v.energyBg) v.energyBg.destroy();
+                if (v.energyFill) v.energyFill.destroy();
+            });
+        }
+        this.heroVisuals = [];
+
         const positions = [
             { x: 180, y: 400 }, { x: 360, y: 400 }, // Hàng trước
             { x: 90,  y: 500 }, { x: 270, y: 500 }, { x: 450, y: 500 } // Hàng sau
@@ -253,20 +253,25 @@ class GameScene extends Phaser.Scene {
                 sprite = this.add.rectangle(positions[index].x, positions[index].y, 60, 60, 0x3498db).setDepth(10);
             }
 
-            this.add.text(positions[index].x, positions[index].y + 40, dbInfo.name, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5).setDepth(11);
+            // Gán biến cho Text để lưu trữ
+            let nameText = this.add.text(positions[index].x, positions[index].y + 40, dbInfo.name, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5).setDepth(11);
             
             let hpBg = this.add.rectangle(positions[index].x, positions[index].y + 53, 60, 6, 0x333333).setDepth(11);
-            let hpFill = this.add.rectangle(positions[index].x - 30, positions[index].y + 53, 60, 6, 0x2ecc71).setOrigin(0, 0.5).setDepth(12);
+            let hpFill = this.add.rectangle(positions[index].x - 30, positions[index].y + 53, (heroState.hp / heroState.maxHp) * 60, 6, 0x2ecc71).setOrigin(0, 0.5).setDepth(12);
 
             let energyBg = this.add.rectangle(positions[index].x, positions[index].y + 61, 60, 6, 0x333333).setDepth(11);
             let energyFill = this.add.rectangle(positions[index].x - 30, positions[index].y + 61, (heroState.energy/100)*60, 6, 0xf1c40f).setOrigin(0, 0.5).setDepth(12);
 
+            // Đưa tất cả các đối tượng vào mảng để quản lý dọn dẹp sau này
             this.heroVisuals.push({ 
                 id: heroId, 
                 sprite: sprite, 
-                originalY: positions[index].y, 
+                nameText: nameText, // Đã thêm
+                hpBg: hpBg,         // Đã thêm
                 hpFill: hpFill, 
-                energyFill: energyFill 
+                energyBg: energyBg, // Đã thêm
+                energyFill: energyFill,
+                originalY: positions[index].y 
             });
         });
     }
@@ -665,7 +670,7 @@ class GameScene extends Phaser.Scene {
     }
 
     openChests(type, amount) {
-        if (this.isPopupOpen || this.playerData.chests[type] < amount) return;
+        //if (this.isPopupOpen || this.playerData.chests[type] < amount) return;
 
         this.playerData.chests[type] -= amount;
         this.chestTexts[type].setText(`SL: ${this.playerData.chests[type]}`);
@@ -718,7 +723,7 @@ class GameScene extends Phaser.Scene {
 
     showLootPopup(amount, type, pointsGained, lootSummary) {
         this.isPopupOpen = true; 
-        let popup = this.add.container(0, 0).setDepth(500);
+        let popup = this.add.container(0, 0).setDepth(700);
 
         let bgMask = this.add.rectangle(270, 480, 540, 960, 0x000000, 0.85).setInteractive();
         let board = this.add.rectangle(270, 480, 480, 500, 0x111111).setStrokeStyle(4, 0xf1c40f);
@@ -1085,7 +1090,7 @@ class GameScene extends Phaser.Scene {
     }
 
     // --- POPUP 4: TRẬN PHÁP ĐỘI HÌNH (CẤM TRÙNG LẶP) ---
-    showLineupPopup() {
+   showLineupPopup() {
         if (this.isPopupOpen) return;
         this.isPopupOpen = true;
 
@@ -1115,28 +1120,27 @@ class GameScene extends Phaser.Scene {
             this.playerData.lineup.forEach((heroId, index) => {
                 let pos = positions[index];
                 let isSelected = selectedSlotIndex === index;
-                let bgBox = this.add.rectangle(pos.x, pos.y, 80, 80, isSelected ? 0x2ecc71 : 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(2, 0xffffff);
                 
-                let labelTxt = "";
-                if (heroId) {
-                    labelTxt = this.HERO_DB[heroId].name;
-                    if (this.textures.exists(heroId)) {
-                        let img = this.add.image(pos.x, pos.y, heroId).setDisplaySize(60, 60);
-                        slotsContainer.add(img);
-                    }
-                } else {
-                    labelTxt = "Trống";
+                // 1. Vẽ khung gỗ nền TRƯỚC
+                let bgBox = this.add.rectangle(pos.x, pos.y, 80, 80, isSelected ? 0x2ecc71 : 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(2, 0xffffff);
+                slotsContainer.add(bgBox);
+
+                // 2. Vẽ ảnh Tướng ĐÈ LÊN TRÊN khung gỗ
+                if (heroId && this.textures.exists(heroId)) {
+                    let img = this.add.image(pos.x, pos.y, heroId).setDisplaySize(60, 60);
+                    slotsContainer.add(img);
                 }
 
+                // 3. Vẽ chữ tên Tướng nổi lên trên cùng
+                let labelTxt = heroId ? this.HERO_DB[heroId].name : "Trống";
                 let txt = this.add.text(pos.x, pos.y + 50, labelTxt, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5);
+                slotsContainer.add(txt);
                 
                 bgBox.on('pointerdown', () => {
                     selectedSlotIndex = index;
                     drawSlotList();
                     drawAvailableHeroes();
                 });
-
-                slotsContainer.add([bgBox, txt]);
             });
         };
 
@@ -1155,8 +1159,19 @@ class GameScene extends Phaser.Scene {
                 let px = 85 + (index * 100);
                 let py = 560;
 
+                // 1. Vẽ khung nút gỗ trước
                 let btn = this.add.rectangle(px, py, 80, 60, 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(1, 0xffffff);
-                this.add.text(px, py, dbInfo.name, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5);
+                listContainer.add(btn);
+
+                // 2. Vẽ ảnh tướng đè lên trên nút gỗ
+                if (this.textures.exists(hero.id)) {
+                    let img = this.add.image(px, py - 10, hero.id).setDisplaySize(40, 40);
+                    listContainer.add(img);
+                }
+
+                // 3. Vẽ chữ tên tướng
+                let txt = this.add.text(px, py + 20, dbInfo.name, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5);
+                listContainer.add(txt);
 
                 btn.on('pointerdown', () => {
                     let alreadyInLineupIndex = this.playerData.lineup.indexOf(hero.id);
@@ -1172,8 +1187,6 @@ class GameScene extends Phaser.Scene {
                     drawSlotList();
                     drawAvailableHeroes();
                 });
-
-                listContainer.add([btn]);
             });
         };
 
@@ -1184,7 +1197,7 @@ class GameScene extends Phaser.Scene {
         let closeText = this.add.text(270, 740, 'XÁC NHẬN', { font: 'bold 18px Arial', fill: '#fff' }).setOrigin(0.5);
         closeBtn.on('pointerdown', () => {
             this.isPopupOpen = false;
-            this.renderLineupUI(); // Vẽ lại đội hình ngoài màn hình chính!
+            this.renderLineupUI(); // KHÔI PHỤC VẼ LẠI ĐỘI HÌNH ĐỒ HỌA MỚI NGOÀI MÀN HÌNH CHÍNH!
             popup.destroy();
         });
         popup.add([closeBtn, closeText]);

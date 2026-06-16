@@ -1066,6 +1066,9 @@ class GameScene extends Phaser.Scene {
    // =======================================================
     // 8. POPUP QUẢN LÝ TƯỚNG LĨNH (BẢN TỰ PHÒNG THỦ KHÔNG THỂ LỖI)
     // =======================================================
+   // =======================================================
+    // 8. POPUP TƯỚNG LĨNH (FIX LỖI CUỘN & LỖI MASK TRẮNG)
+    // =======================================================
     showHeroManagerPopup() {
         if (this.isPopupOpen) return;
         this.isPopupOpen = true;
@@ -1073,12 +1076,55 @@ class GameScene extends Phaser.Scene {
         let popup = this.add.container(0, 0).setDepth(600);
         let bgMask = this.add.rectangle(270, 480, 540, 960, 0x000000, 0.85).setInteractive();
         let board = this.add.rectangle(270, 480, 500, 650, 0x2c3e50).setStrokeStyle(4, 0x1abc9c);
-        
         popup.add([bgMask, board]);
 
         let selectedHero = this.playerData.ownedHeroes[0];
 
+        // 1. TẠO VÙNG CẮT (MASK) CHUẨN XÁC VÀ ĐƯA VÀO POPUP ĐỂ DỌN DẸP
+        let maskShape = this.add.graphics();
+        maskShape.fillStyle(0xffffff);
+        maskShape.fillRect(30, 160, 120, 520); 
+        // QUAN TRỌNG: Thêm maskShape vào popup để khi tắt popup nó cũng biến mất
+        popup.add(maskShape); 
+        
+        // Ẩn hiển thị của cái hình trắng đi (Mask chỉ cần tồn tại về mặt logic)
+        maskShape.setVisible(false);
+
+        let listMask = maskShape.createGeometryMask();
+
+        // Container danh sách tướng
         let listContainer = this.add.container(0, 0);
+        listContainer.setMask(listMask); 
+        
+        // --- THUẬT TOÁN KÉO THẢ TRỰC TIẾP TRÊN CONTAINER ---
+        // Biến listContainer thành một vùng có thể kéo thả
+        listContainer.setSize(540, 960); // Phủ kín để bắt sự kiện
+        listContainer.setInteractive({ draggable: true });
+        
+        let startContainerY = 0;
+        let listHeight = 0; 
+
+        // Khi bắt đầu kéo
+        listContainer.on('dragstart', (pointer) => {
+            startContainerY = listContainer.y;
+            this.isDraggingList = false;
+        });
+
+        // Khi đang kéo ngón tay lên xuống
+        listContainer.on('drag', (pointer, dragX, dragY) => {
+            let dragDistance = dragY - startContainerY;
+            if (Math.abs(dragDistance) > 5) this.isDraggingList = true; // Phân biệt kéo và click
+            
+            // Giới hạn cuộn (Clamp)
+            let minY = listHeight > 520 ? -(listHeight - 520) - 20 : 0;
+            listContainer.y = Phaser.Math.Clamp(dragY, minY, 0);
+        });
+
+        // Khi nhả tay ra
+        listContainer.on('dragend', () => {
+            this.time.delayedCall(50, () => { this.isDraggingList = false; });
+        });
+
         popup.add(listContainer);
 
         const drawHeroList = () => {
@@ -1087,16 +1133,22 @@ class GameScene extends Phaser.Scene {
                 let dbInfo = this.HERO_DB[hero.id];
                 let isSelected = hero.id === selectedHero.id;
                 
-                let btn = this.add.rectangle(85, 200 + (index * 75), 90, 55, isSelected ? 0x1abc9c : 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(2, 0xffffff);
-                let nameTxt = this.add.text(85, 200 + (index * 75), dbInfo.name, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5);
+                let py = 200 + (index * 75);
                 
-                btn.on('pointerdown', () => {
+                let btn = this.add.rectangle(85, py, 90, 55, isSelected ? 0x1abc9c : 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(2, 0xffffff);
+                let nameTxt = this.add.text(85, py, dbInfo.name, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5);
+
+                // Sự kiện Click chọn tướng
+                btn.on('pointerup', () => {
+                    if (this.isDraggingList) return; // Đang kéo thì không tính click
                     selectedHero = hero;
                     drawHeroList();
                     drawCenterHeroInfo();
                 });
+                
                 listContainer.add([btn, nameTxt]);
             });
+            listHeight = this.playerData.ownedHeroes.length * 75;
         };
 
         let infoContainer = this.add.container(0, 0);
@@ -1106,17 +1158,14 @@ class GameScene extends Phaser.Scene {
             infoContainer.removeAll(true);
             let dbInfo = this.HERO_DB[selectedHero.id];
 
-            // 1. Vẽ chân dung Tướng (Xích Y lên 280 để chừa chỗ cho nút)
             let portrait = this.add.sprite(220, 280, selectedHero.id).setDisplaySize(110, 110);
             
-            // Vẽ số Sao màu vàng bên cạnh tên tướng (Ví dụ: Trương Phi ⭐⭐⭐)
             let starsText = "⭐".repeat(selectedHero.stars || 0);
             let nameTxt = this.add.text(220, 355, `${dbInfo.name} ${starsText}\nLevel: ${selectedHero.level}`, { 
                 font: 'bold 16px Arial', fill: '#f1c40f', align: 'center' 
             }).setOrigin(0.5);
             infoContainer.add([portrait, nameTxt]);
 
-            // 2. Vẽ 4 ô trang bị bên phải
             let gearSlots = ['weapon', 'helmet', 'armor', 'boots'];
             let gearNames = { weapon: 'VŨ KHÍ ⚔️', helmet: 'MŨ 👑', armor: 'GIÁP 🛡️', boots: 'GIÀY 🥾' };
             
@@ -1135,9 +1184,9 @@ class GameScene extends Phaser.Scene {
                 infoContainer.add([gearBox, gearLabel, gearLevel, gearStat]);
             });
 
-            // 3. NÚT ĐỘT PHÁ / TĂNG SAO TƯỚNG (DÙNG MẢNH TƯỚNG) - Đặt ở Y=430
-            let shardCosts = [10, 20, 30, 50, 100]; // Mảnh cần để lên 1, 2, 3, 4, 5 sao
-            let goldCosts = [1000, 2000, 4000, 8000, 15000]; // Vàng cần tương ứng
+            // NÚT ĐỘT PHÁ TĂNG SAO
+            let shardCosts = [10, 20, 30, 50, 100]; 
+            let goldCosts = [1000, 2000, 4000, 8000, 15000]; 
             let curStar = selectedHero.stars || 0;
 
             let starBtnColor = (selectedHero.shards >= shardCosts[curStar] && this.playerData.gold >= goldCosts[curStar]) ? 0xe74c3c : 0x7f8c8d;
@@ -1147,7 +1196,6 @@ class GameScene extends Phaser.Scene {
             let starLabel = this.add.text(230, 440, starBtnText, { font: 'bold 13px Arial', fill: '#fff' }).setOrigin(0.5);
 
             if (curStar < 5) {
-                // Hiển thị thêm giá vàng dưới nút tăng sao
                 let goldCostTxt = this.add.text(230, 465, `Tốn: ${goldCosts[curStar]} vàng`, { font: 'bold 11px Arial', fill: '#f1c40f' }).setOrigin(0.5);
                 infoContainer.add(goldCostTxt);
             }
@@ -1161,8 +1209,6 @@ class GameScene extends Phaser.Scene {
                     this.playerData.gold -= reqGold;
                     selectedHero.shards -= reqShards;
                     selectedHero.stars = curStar + 1;
-                    
-                    // Cộng dồn vàng đã tiêu để sau này bấm Tái Sinh hoàn tiền lại!
                     selectedHero.goldSpent += reqGold; 
 
                     this.goldText.setText(`Vàng: ${this.playerData.gold}`);
@@ -1170,13 +1216,12 @@ class GameScene extends Phaser.Scene {
                     this.saveGame();
                     
                     this.showFloatingSkillText(220, 280, "TĂNG SAO THÀNH CÔNG! ⭐", "#ffeb3b");
-                    drawCenterHeroInfo(); // Vẽ lại
+                    drawCenterHeroInfo(); 
                 } else {
                     this.showFloatingSkillText(220, 280, "THIẾU VÀNG HOẶC MẢNH! ❌", "#ff3333");
                 }
             });
 
-            // 4. NÚT LÊN CẤP TƯỚNG (Y=510)
             let lvlUpBtn = this.add.rectangle(230, 510, 180, 40, 0xf1c40f).setInteractive({ useHandCursor: true });
             let lvlUpText = this.add.text(230, 510, `LÊN CẤP: ${selectedHero.level * 150} 💰`, { font: 'bold 13px Arial', fill: '#111' }).setOrigin(0.5);
             lvlUpBtn.on('pointerdown', () => {
@@ -1194,7 +1239,6 @@ class GameScene extends Phaser.Scene {
                 }
             });
 
-            // 5. NÚT NÂNG CHI TIẾT ĐỒ (Y=570)
             let upgradeBtn = this.add.rectangle(230, 570, 180, 40, 0x4caf50).setInteractive({ useHandCursor: true });
             let upgradeText = this.add.text(230, 570, 'NÂNG NHANH ĐỒ', { font: 'bold 15px Arial', fill: '#fff' }).setOrigin(0.5);
             upgradeBtn.on('pointerdown', () => {
@@ -1202,7 +1246,6 @@ class GameScene extends Phaser.Scene {
                 drawCenterHeroInfo();
             });
 
-            // 6. NÚT TÁI SINH HOÀN VÀNG (Y=630)
             let rebirthBtn = this.add.rectangle(230, 630, 180, 40, 0x9b59b6).setInteractive({ useHandCursor: true });
             let rebirthText = this.add.text(230, 630, '♻️ TÁI SINH TƯỚNG', { font: 'bold 15px Arial', fill: '#fff' }).setOrigin(0.5);
             rebirthBtn.on('pointerdown', () => {
@@ -1211,7 +1254,17 @@ class GameScene extends Phaser.Scene {
                 drawHeroList();
             });
 
-            infoContainer.add([starBtn, starLabel, upgradeBtn, upgradeText, rebirthBtn, rebirthText, lvlUpBtn, lvlUpText]);
+            let rColors = this.rarityColors || { common: '#ffffff', uncommon: '#4caf50', rare: '#2196f3', epic: '#9c27b0', legendary: '#ff9800', mythic: '#f44336' };
+            let rNames = this.rarityNames || { common: 'Thường', uncommon: 'Ưu Tú', rare: 'Hiếm', epic: 'Ưu Việt', legendary: 'Huyền Thoại', mythic: 'Thần Thoại' };
+
+            let skillBox = this.add.rectangle(390, 580, 140, 140, 0x111111).setStrokeStyle(2, 0x1abc9c);
+            let skillTitle = this.add.text(390, 520, "CHIÊU THỨC", { font: 'bold 12px Arial', fill: '#1abc9c' }).setOrigin(0.5);
+            
+            let rarityColorHex = rColors[dbInfo.rarity];
+            let skillRarity = this.add.text(390, 542, `Phẩm: ${rNames[dbInfo.rarity]}`, { font: 'bold 11px Arial', fill: rarityColorHex }).setOrigin(0.5);
+            let skillDesc = this.add.text(328, 560, dbInfo.desc, { font: '10px Arial', fill: '#ffffff', lineSpacing: 3, wordWrap: { width: 125 } });
+
+            infoContainer.add([starBtn, starLabel, upgradeBtn, upgradeText, rebirthBtn, rebirthText, lvlUpBtn, lvlUpText, skillBox, skillTitle, skillRarity, skillDesc]);
         };
 
         drawHeroList();

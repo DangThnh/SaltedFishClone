@@ -1067,7 +1067,7 @@ class GameScene extends Phaser.Scene {
     // 8. POPUP QUẢN LÝ TƯỚNG LĨNH (BẢN TỰ PHÒNG THỦ KHÔNG THỂ LỖI)
     // =======================================================
    // =======================================================
-    // 8. POPUP TƯỚNG LĨNH (FIX LỖI CUỘN & LỖI MASK TRẮNG)
+    // 8. POPUP TƯỚNG LĨNH (BẢN MỚI: PHÂN TRANG BẰNG MŨI TÊN CHẮC CHẮN 100%)
     // =======================================================
     showHeroManagerPopup() {
         if (this.isPopupOpen) return;
@@ -1080,67 +1080,33 @@ class GameScene extends Phaser.Scene {
 
         let selectedHero = this.playerData.ownedHeroes[0];
 
-        // 1. TẠO VÙNG CẮT (MASK) CHUẨN XÁC VÀ ĐƯA VÀO POPUP ĐỂ DỌN DẸP
-        let maskShape = this.add.graphics();
-        maskShape.fillStyle(0xffffff);
-        maskShape.fillRect(30, 160, 120, 520); 
-        // QUAN TRỌNG: Thêm maskShape vào popup để khi tắt popup nó cũng biến mất
-        popup.add(maskShape); 
-        
-        // Ẩn hiển thị của cái hình trắng đi (Mask chỉ cần tồn tại về mặt logic)
-        maskShape.setVisible(false);
+        // --- HỆ THỐNG PHÂN TRANG (PAGINATION) ---
+        let itemsPerPage = 5; // Hiển thị tối đa 5 tướng mỗi trang
+        let currentPage = 0;
+        let totalPages = Math.ceil(this.playerData.ownedHeroes.length / itemsPerPage);
 
-        let listMask = maskShape.createGeometryMask();
-
-        // Container danh sách tướng
         let listContainer = this.add.container(0, 0);
-        listContainer.setMask(listMask); 
-        
-        // --- THUẬT TOÁN KÉO THẢ TRỰC TIẾP TRÊN CONTAINER ---
-        // Biến listContainer thành một vùng có thể kéo thả
-        listContainer.setSize(540, 960); // Phủ kín để bắt sự kiện
-        listContainer.setInteractive({ draggable: true });
-        
-        let startContainerY = 0;
-        let listHeight = 0; 
-
-        // Khi bắt đầu kéo
-        listContainer.on('dragstart', (pointer) => {
-            startContainerY = listContainer.y;
-            this.isDraggingList = false;
-        });
-
-        // Khi đang kéo ngón tay lên xuống
-        listContainer.on('drag', (pointer, dragX, dragY) => {
-            let dragDistance = dragY - startContainerY;
-            if (Math.abs(dragDistance) > 5) this.isDraggingList = true; // Phân biệt kéo và click
-            
-            // Giới hạn cuộn (Clamp)
-            let minY = listHeight > 520 ? -(listHeight - 520) - 20 : 0;
-            listContainer.y = Phaser.Math.Clamp(dragY, minY, 0);
-        });
-
-        // Khi nhả tay ra
-        listContainer.on('dragend', () => {
-            this.time.delayedCall(50, () => { this.isDraggingList = false; });
-        });
-
         popup.add(listContainer);
 
         const drawHeroList = () => {
             listContainer.removeAll(true);
-            this.playerData.ownedHeroes.forEach((hero, index) => {
+            
+            // Lấy danh sách tướng sẽ vẽ cho Trang Hiện Tại
+            let startIndex = currentPage * itemsPerPage;
+            let endIndex = Math.min(startIndex + itemsPerPage, this.playerData.ownedHeroes.length);
+            let pageHeroes = this.playerData.ownedHeroes.slice(startIndex, endIndex);
+
+            pageHeroes.forEach((hero, index) => {
                 let dbInfo = this.HERO_DB[hero.id];
                 let isSelected = hero.id === selectedHero.id;
                 
-                let py = 200 + (index * 75);
+                // Trải đều 5 ô tướng từ trên xuống dưới (Kẹp giữa 2 mũi tên)
+                let py = 240 + (index * 80); 
                 
-                let btn = this.add.rectangle(85, py, 90, 55, isSelected ? 0x1abc9c : 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(2, 0xffffff);
-                let nameTxt = this.add.text(85, py, dbInfo.name, { font: 'bold 11px Arial', fill: '#fff' }).setOrigin(0.5);
+                let btn = this.add.rectangle(85, py, 90, 60, isSelected ? 0x1abc9c : 0x34495e).setInteractive({ useHandCursor: true }).setStrokeStyle(2, 0xffffff);
+                let nameTxt = this.add.text(85, py, dbInfo.name, { font: 'bold 11px Arial', fill: '#fff', align: 'center', wordWrap: { width: 85 } }).setOrigin(0.5);
 
-                // Sự kiện Click chọn tướng
-                btn.on('pointerup', () => {
-                    if (this.isDraggingList) return; // Đang kéo thì không tính click
+                btn.on('pointerdown', () => {
                     selectedHero = hero;
                     drawHeroList();
                     drawCenterHeroInfo();
@@ -1148,9 +1114,31 @@ class GameScene extends Phaser.Scene {
                 
                 listContainer.add([btn, nameTxt]);
             });
-            listHeight = this.playerData.ownedHeroes.length * 75;
+
+            // VẼ MŨI TÊN LÊN/XUỐNG VÀ HIỂN THỊ SỐ TRANG
+            let pageText = this.add.text(85, 175, `${currentPage + 1} / ${totalPages}`, { font: 'bold 12px Arial', fill: '#f1c40f' }).setOrigin(0.5);
+            listContainer.add(pageText);
+
+            if (currentPage > 0) {
+                let upBtn = this.add.triangle(85, 195, 0, 10, 10, -5, 20, 10, 0xff9800).setInteractive({ useHandCursor: true });
+                upBtn.on('pointerdown', () => {
+                    currentPage--;
+                    drawHeroList();
+                });
+                listContainer.add(upBtn);
+            }
+
+            if (currentPage < totalPages - 1) {
+                let downBtn = this.add.triangle(85, 645, 0, -10, 10, 5, 20, -10, 0xff9800).setInteractive({ useHandCursor: true });
+                downBtn.on('pointerdown', () => {
+                    currentPage++;
+                    drawHeroList();
+                });
+                listContainer.add(downBtn);
+            }
         };
 
+        // ... (GIỮ NGUYÊN TOÀN BỘ PHẦN DRAW CENTER HERO CỦA CẬU BÊN DƯỚI) ...
         let infoContainer = this.add.container(0, 0);
         popup.add(infoContainer);
 

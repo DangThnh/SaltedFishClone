@@ -2,6 +2,62 @@ class BootScene extends Phaser.Scene {
     constructor() { super('BootScene'); }
 
     preload() {
+
+         let width = this.cameras.main.width;
+        let height = this.cameras.main.height;
+
+        // Màu nền lúc loading (Màu tối)
+        this.cameras.main.setBackgroundColor('#1a1a1a');
+
+        // 1. Chữ "ĐANG TẢI..." ở giữa màn hình
+        let loadingText = this.make.text({
+            x: width / 2,
+            y: height / 2 - 50,
+            text: 'ĐANG TẢI...',
+            style: { font: 'bold 20px Arial', fill: '#ffffff' }
+        }).setOrigin(0.5, 0.5);
+
+        // 2. Chữ hiển thị phần trăm (Ví dụ: 50%)
+        let percentText = this.make.text({
+            x: width / 2,
+            y: height / 2,
+            text: '0%',
+            style: { font: 'bold 18px Arial', fill: '#f1c40f' }
+        }).setOrigin(0.5, 0.5);
+
+        // 3. Khung viền ngoài của thanh Loading
+        let progressBox = this.add.graphics();
+        progressBox.lineStyle(4, 0x8b5a2b, 1); // Viền màu vàng đồng
+        progressBox.strokeRect(width / 2 - 160, height / 2 - 20, 320, 40);
+
+        // 4. Thanh chạy bên trong
+        let progressBar = this.add.graphics();
+
+        // ==========================================
+        // CÁC SỰ KIỆN TẢI TÀI NGUYÊN CỦA PHASER
+        // ==========================================
+
+        // Lắng nghe sự kiện mỗi khi tải xong 1 file
+        this.load.on('progress', function (value) {
+            // Cập nhật số %
+            percentText.setText(parseInt(value * 100) + '%');
+            
+            // Vẽ độ dài thanh chạy màu xanh lá theo giá trị value (từ 0.0 đến 1.0)
+            progressBar.clear();
+            progressBar.fillStyle(0x2ecc71, 1);
+            progressBar.fillRect(width / 2 - 156, height / 2 - 16, 312 * value, 32);
+        });
+
+        // Lắng nghe sự kiện khi tải xong toàn bộ
+        this.load.on('complete', function () {
+            // Dọn dẹp sạch sẽ màn hình loading trước khi vào game
+            progressBar.destroy();
+            progressBox.destroy();
+            loadingText.destroy();
+            percentText.destroy();
+        });
+
+        
         this.load.setPath('assets/images/');
         this.load.image('bg', 'bg.PNG');
         this.load.image('mob_1', 'mob_1.png');

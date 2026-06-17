@@ -57,9 +57,9 @@ class BootScene extends Phaser.Scene {
             percentText.destroy();
         });
 
-        
+
         this.load.setPath('assets/images/');
-        this.load.image('bg', 'bg.PNG');
+        this.load.image('bg', 'bg.png');
         this.load.image('mob_1', 'mob_1.png');
         this.load.image('mob_2', 'mob_2.png'); // Quái 2
         this.load.image('mob_3', 'mob_3.png'); // Quái 3

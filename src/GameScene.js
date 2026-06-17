@@ -184,6 +184,27 @@ class GameScene extends Phaser.Scene {
             callback: () => { this.saveGame(); }, 
             loop: true
         });
+
+        if (this.cache.audio.exists('bgm_theme')) {
+            let currentBgm = this.sound.get('bgm_theme');
+            if (!currentBgm) {
+                this.sound.play('bgm_theme', { loop: true, volume: 0.5 }); // volume 0.5 để nhạc nhỏ vừa đủ nghe
+            }
+        }
+
+         this.sfx = {
+            fireball: this.cache.audio.exists('sfx_fireball') ? this.sound.add('sfx_fireball') : null,
+            hitMonster: this.cache.audio.exists('sfx_hit_monster') ? this.sound.add('sfx_hit_monster') : null,
+            atkNormal: this.cache.audio.exists('sfx_atk_normal') ? this.sound.add('sfx_atk_normal') : null,
+            atkCrit: this.cache.audio.exists('sfx_atk_crit') ? this.sound.add('sfx_atk_crit') : null,
+            skill: this.cache.audio.exists('sfx_skill') ? this.sound.add('sfx_skill') : null,
+
+             // --- THÊM 3 BIẾN ÂM THANH MỚI VÀO ĐÂY ---
+            monsterDie: this.cache.audio.exists('sfx_monster_die') ? this.sound.add('sfx_monster_die') : null,
+            heroDie: this.cache.audio.exists('sfx_hero_die') ? this.sound.add('sfx_hero_die') : null,
+            gameoverAfk: this.cache.audio.exists('sfx_gameover_afk') ? this.sound.add('sfx_gameover_afk') : null
+        
+        };
     }
 
     // =======================================================
@@ -205,7 +226,7 @@ class GameScene extends Phaser.Scene {
         this.bossBtn.on('pointerdown', () => this.challengeBoss());
 
         // VÙNG CLICKER (BẤM ĐỂ ĐÁNH QUÁI)
-        this.clickArea = this.add.rectangle(270, 250, 540, 300, 0x000000, 0.01).setInteractive({ useHandCursor: true });
+        this.clickArea = this.add.rectangle(270, 320, 540, 540, 0x000000, 0.01).setInteractive({ useHandCursor: true });
         this.clickArea.on('pointerdown', this.onPlayerClick, this);
 
         // --- KHU VỰC DƯỚI: MENU CHỨC NĂNG ---
@@ -244,8 +265,8 @@ class GameScene extends Phaser.Scene {
         this.heroVisuals = [];
 
         const positions = [
-            { x: 180, y: 400 }, { x: 360, y: 400 }, // Hàng trước
-            { x: 90,  y: 460 }, { x: 270, y: 460 }, { x: 450, y: 460 } // Hàng sau
+            { x: 180, y: 350 }, { x: 360, y: 350 }, // Hàng trước
+            { x: 90,  y: 410 }, { x: 270, y: 410 }, { x: 450, y: 410 } // Hàng sau
         ];
 
         this.playerData.lineup.forEach((heroId, index) => {
@@ -366,15 +387,18 @@ class GameScene extends Phaser.Scene {
         // VẼ PHE ĐỊCH LÊN SÀN ĐẤU (CHIA TỌA ĐỘ)
         // Nếu là Boss Stage (Có từ 2-4 con), ta sẽ vẽ Boss ở giữa, Creep rải xung quanh
         const enemyPositions = [
-            { x: 270, y: 150, scale: 1.2 }, // Vị trí 0 (Dành cho Boss hoặc Quái đơn)
+            { x: 270, y: 170, scale: 2.0 }, // Vị trí 0 (Dành cho Boss hoặc Quái đơn)
             { x: 150, y: 180, scale: 0.8 }, // Vị trí 1 (Creep trái)
             { x: 390, y: 180, scale: 0.8 }, // Vị trí 2 (Creep phải)
-            { x: 270, y: 240, scale: 0.8 }  // Vị trí 3 (Creep trước mặt)
+            { x: 270, y: 270, scale: 0.8 }  // Vị trí 3 (Creep trước mặt)
         ];
 
         this.enemyLineup.forEach((enemy, index) => {
             let pos = enemyPositions[index];
             let sprite;
+
+             let baseSize = 60;
+            let displaySize = baseSize * pos.scale;
             
             if (this.textures.exists(enemy.id)) {
                 // Boss là Tướng thì nhuộm màu Tím đen cho ngầu
@@ -383,11 +407,12 @@ class GameScene extends Phaser.Scene {
                 sprite = this.add.rectangle(pos.x, pos.y, 60 * pos.scale, 60 * pos.scale, enemy.isBoss ? 0x9b59b6 : 0x888888).setDepth(5);
             }
 
-            // Thanh Máu trên đầu phe địch
-            let hpBg = this.add.rectangle(pos.x, pos.y - 45, 60, 6, 0x333333).setDepth(5);
-            let hpFill = this.add.rectangle(pos.x - 30, pos.y - 45, 60, 6, 0xe74c3c).setOrigin(0, 0.5).setDepth(6);
-            let hpText = this.add.text(pos.x, pos.y - 45, `${enemy.hp}/${enemy.maxHp}`, { font: 'bold 9px Arial', fill: '#ffffff' }).setOrigin(0.5).setDepth(7);
-            let nameTxt = this.add.text(pos.x, pos.y - 60, enemy.name, { font: 'bold 12px Arial', fill: enemy.isBoss ? '#ff5555' : '#aaaaaa', stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(7);
+             let offsetY = enemy.isBoss ? 75 : 45; 
+
+            let hpBg = this.add.rectangle(pos.x, pos.y - offsetY, 60, 6, 0x333333).setDepth(5);
+            let hpFill = this.add.rectangle(pos.x - 30, pos.y - offsetY, 60, 6, 0xe74c3c).setOrigin(0, 0.5).setDepth(6);
+            let hpText = this.add.text(pos.x, pos.y - offsetY, `${enemy.hp}/${enemy.maxHp}`, { font: 'bold 9px Arial', fill: '#ffffff' }).setOrigin(0.5).setDepth(7);
+            let nameTxt = this.add.text(pos.x, pos.y - (offsetY + 15), enemy.name, { font: 'bold 12px Arial', fill: enemy.isBoss ? '#ff5555' : '#aaaaaa', stroke: '#000', strokeThickness: 2 }).setOrigin(0.5).setDepth(7);
 
             this.enemyVisuals.push({
                 enemyId: enemy.id,
@@ -441,6 +466,10 @@ class GameScene extends Phaser.Scene {
                 if (defaultTarget.hp > 0) {
                     defaultTarget.hp -= realAtk;
                     this.updateEnemyHpVisual(targetVisual, defaultTarget);
+
+                    // --- THÊM TIẾNG: Đánh thường (Phập!) ---
+                    if (this.sfx.atkNormal) this.sfx.atkNormal.play();
+
                     this.tweens.add({ targets: visual.sprite, y: visual.originalY - 20, yoyo: true, duration: 150 });
                     this.showDamageText(targetVisual.sprite.x, targetVisual.sprite.y, realAtk);
                     
@@ -511,6 +540,13 @@ class GameScene extends Phaser.Scene {
         this.tweens.add({ targets: visual.sprite, y: visual.originalY - 40, yoyo: true, duration: 150 });
 
         if (finalDmg > 0) {
+
+             // --- THÊM TIẾNG: Tung Skill (Vận công / Nổ lớn) ---
+            if (this.sfx.skill) this.sfx.skill.play();
+            
+            // --- THÊM TIẾNG: Quái trúng đòn nộ kêu thảm thiết ---
+            if (this.sfx.hitMonster) this.sfx.hitMonster.play();
+            
             if (isAoE) {
                 // TUNG CHIÊU VÀO TẤT CẢ KẺ ĐỊCH
                 aliveEnemies.forEach(enemy => {
@@ -605,6 +641,13 @@ class GameScene extends Phaser.Scene {
 
             targetHero.hp = Math.max(0, targetHero.hp - dmg);
             
+             if (targetHero.hp === 0) {
+            if (this.sfx.heroDie) this.sfx.heroDie.play();
+            
+            // (Tùy chọn) Làm đen thui ảnh con tướng đã chết cho bi đát
+            if (targetVisual.sprite) targetVisual.sprite.setTint(0x333333);
+        }
+
             let hpRatio = targetHero.hp / targetHero.maxHp;
             this.tweens.add({ targets: targetVisual.hpFill, width: 60 * hpRatio, duration: 200 });
 
@@ -631,6 +674,8 @@ class GameScene extends Phaser.Scene {
         if (isAllDead) {
             console.log("💀 ĐỘI HÌNH ĐÃ DIỆT VONG! RƠI VÀO TRẠNG THÁI KẸT ẢI!");
             
+            if (this.sfx.gameoverAfk) this.sfx.gameoverAfk.play();
+
             this.playerData.gameState = 'stuck';
             this.stateText.setText("|| ĐANG TREO MÁY ||").setFill('#e74c3c');
             
@@ -686,6 +731,9 @@ class GameScene extends Phaser.Scene {
             fireball.rotation = Phaser.Math.Angle.Between(pointer.x, pointer.y, targetVisual.sprite.x, targetVisual.sprite.y) + Math.PI / 2;
         }
 
+// --- THÊM TIẾNG: Bắn cầu lửa ngay lúc click ---
+        if (this.sfx.fireball) this.sfx.fireball.play();
+
         let distance = Phaser.Math.Distance.Between(pointer.x, pointer.y, targetVisual.sprite.x, targetVisual.sprite.y);
         let dynamicDuration = distance / 1.8;
 
@@ -694,6 +742,9 @@ class GameScene extends Phaser.Scene {
             onComplete: () => {
                 fireball.destroy();
                 if (target.hp <= 0) return; 
+
+                // --- THÊM TIẾNG: Quái bị trúng đạn kêu lên ---
+                if (this.sfx.hitMonster) this.sfx.hitMonster.play();
 
                 target.hp -= clickDmg;
                 this.updateEnemyHpVisual(targetVisual, target);
@@ -721,6 +772,9 @@ class GameScene extends Phaser.Scene {
         this.enemyLineup.forEach((enemy, index) => {
             let visual = this.enemyVisuals[index];
             if (enemy.hp <= 0 && visual.sprite.visible) {
+
+                 if (this.sfx.monsterDie) this.sfx.monsterDie.play();
+
                 visual.sprite.setVisible(false);
                 visual.hpBg.setVisible(false);
                 visual.hpFill.setVisible(false);
@@ -778,6 +832,9 @@ class GameScene extends Phaser.Scene {
                 let visual = this.heroVisuals[index];
                 if (visual && visual.hpFill) {
                     this.tweens.add({ targets: visual.hpFill, width: 60, duration: 200 });
+
+                     if (visual.sprite) visual.sprite.clearTint(); 
+
                 }
             }
         });
